@@ -1,0 +1,48 @@
+import type { SystemCapabilities } from "@/lib/types";
+
+export function getEnv() {
+  const geminiApiKey = process.env.GEMINI_API_KEY?.trim() || "";
+  const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+  const googleClientId = process.env.AUTH_GOOGLE_ID?.trim() || "";
+  const googleClientSecret = process.env.AUTH_GOOGLE_SECRET?.trim() || "";
+  const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim() || "";
+  const recaptchaSecretKey = process.env.RECAPTCHA_SECRET_KEY?.trim() || "";
+  const parsedMinScore = Number.parseFloat(process.env.RECAPTCHA_MIN_SCORE || "0.5");
+  const recaptchaMinScore =
+    Number.isFinite(parsedMinScore) && parsedMinScore >= 0 && parsedMinScore <= 1
+      ? parsedMinScore
+      : 0.5;
+  const authSecret =
+    process.env.AUTH_SECRET?.trim() ||
+    (process.env.NODE_ENV !== "production"
+      ? "picasso-dev-ephemeral-secret-change-in-production"
+      : "");
+  const sqliteDbPath = process.env.SQLITE_DB_PATH?.trim() || "./data/picasso-local.db";
+
+  return {
+    geminiApiKey,
+    geminiModel,
+    googleClientId,
+    googleClientSecret,
+    recaptchaSiteKey,
+    recaptchaSecretKey,
+    recaptchaMinScore,
+    authSecret,
+    sqliteDbPath,
+    hasGemini: geminiApiKey.length > 0,
+    hasGoogleAuth: googleClientId.length > 0 && googleClientSecret.length > 0,
+    hasRecaptcha: recaptchaSiteKey.length > 0 && recaptchaSecretKey.length > 0,
+  };
+}
+
+export function getCapabilities(): SystemCapabilities {
+  const env = getEnv();
+  return {
+    sqliteReady: true,
+    geminiConfigured: env.hasGemini,
+    googleAuthConfigured: env.hasGoogleAuth,
+    recaptchaConfigured: env.hasRecaptcha,
+    geminiModel: env.geminiModel,
+    storageMode: "sqlite",
+  };
+}
