@@ -5,8 +5,18 @@ import { getCapabilities } from "@/lib/env";
 import { Loader2 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Story Studio",
-  description: "Compose unique AI narratives with custom tone, characters, world lore, and branching choices.",
+  title: "AI Story Studio",
+  description:
+    "Compose unique AI-generated stories with custom genre, tone, voice, characters, world lore, and interactive branching choices.",
+  alternates: {
+    canonical: "/studio",
+  },
+  openGraph: {
+    title: "AI Story Studio · Picasso",
+    description:
+      "Compose unique AI-generated stories with custom genre, tone, voice, characters, world lore, and interactive branching choices.",
+    url: "/studio",
+  },
 };
 
 export default function StudioPage() {

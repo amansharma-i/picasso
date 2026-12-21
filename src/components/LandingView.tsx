@@ -18,6 +18,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { SpotlightCard } from "@/components/SpotlightCard";
+import { LANDING_FAQS } from "@/lib/seo";
 import type { StoryDocument, SystemCapabilities } from "@/lib/types";
 import { estimateReadingTime } from "@/lib/utils";
 
@@ -395,6 +396,35 @@ export function LandingView({
                 </SpotlightCard>
               </Link>
             </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* FREQUENTLY ASKED QUESTIONS (mirrors FAQPage JSON-LD) */}
+      <section aria-labelledby="faq-heading" className="mx-auto max-w-4xl py-16">
+        <div className="mb-10 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300/90">
+            Questions
+          </p>
+          <h2 id="faq-heading" className="mt-2 font-serif text-3xl text-stone-50 sm:text-5xl">
+            Frequently Asked Questions
+          </h2>
+        </div>
+
+        <div className="space-y-3">
+          {LANDING_FAQS.map((item) => (
+            <details
+              key={item.question}
+              className="group glass-panel rounded-2xl px-6 py-4 transition open:border-amber-400/25"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-serif text-xl text-stone-100 transition group-hover:text-amber-200">
+                <span>{item.question}</span>
+                <span className="shrink-0 font-mono text-base text-amber-300 transition-transform group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="mt-3 text-sm leading-relaxed text-stone-400">{item.answer}</p>
+            </details>
           ))}
         </div>
       </section>

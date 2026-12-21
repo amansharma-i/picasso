@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: "Terms & Conditions",
   description:
     "Terms and Conditions governing use of Picasso (picasso.zeap.lol), an interactive AI narrative and story studio.",
+  alternates: {
+    canonical: "/terms",
+  },
 };
 
 const LAST_UPDATED = "December 21, 2026";

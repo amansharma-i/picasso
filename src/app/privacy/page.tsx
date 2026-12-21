@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
     "How Picasso (picasso.zeap.lol) collects, uses, stores, and protects your data, including Google Sign-In, Google Gemini AI, and reCAPTCHA v3.",
+  alternates: {
+    canonical: "/privacy",
+  },
 };
 
 const LAST_UPDATED = "December 21, 2026";
