@@ -1,5 +1,7 @@
 # Picasso — AI Narrative & Interactive Story Studio
 
+**Live App:** [picasso.zeap.lol](https://picasso.zeap.lol)
+
 A production-ready, responsive Next.js TypeScript web application that combines user imagination with AI to craft bespoke multi-chapter stories, branching narratives, one-click remixes, and exportable manuscripts.
 
 ## Aesthetic & UX
