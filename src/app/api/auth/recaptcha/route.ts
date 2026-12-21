@@ -4,17 +4,17 @@ import { extractClientIp, verifyRecaptchaToken } from "@/lib/recaptcha";
 import { checkRateLimit } from "@/lib/db/sqlite";
 
 export async function POST(req: NextRequest) {
-  const ip = extractClientIp(req.headers) || "local";
-  const rl = checkRateLimit(`recaptcha:${ip}`, 30, 60);
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { ok: false, error: "Too many verification requests. Please pause a moment." },
-      { status: 429 }
-    );
-  }
-
   try {
-    const body = await req.json();
+    const ip = extractClientIp(req.headers) || "local";
+    const rl = checkRateLimit(`recaptcha:${ip}`, 30, 60);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { ok: false, error: "Too many verification requests. Please pause a moment." },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => ({}));
     const parsed = recaptchaCheckSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(

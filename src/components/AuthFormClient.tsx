@@ -29,6 +29,18 @@ interface AuthFormClientProps {
   capabilities: SystemCapabilities;
 }
 
+async function safeParseJson<T extends Record<string, unknown>>(res: Response): Promise<T> {
+  const text = await res.text();
+  if (!text.trim()) {
+    return {} as T;
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return {} as T;
+  }
+}
+
 function getPasswordStrength(pw: string): { score: number; label: string; color: string } {
   let score = 0;
   if (pw.length >= 8) score += 1;
@@ -98,9 +110,9 @@ export function AuthFormClient({ mode, capabilities }: AuthFormClientProps) {
             recaptchaToken,
           }),
         });
-        const data = await res.json();
+        const data = await safeParseJson<{ error?: string }>(res);
         if (!res.ok) {
-          throw new Error(data.error || "Registration failed.");
+          throw new Error(data.error || `Registration failed (HTTP ${res.status}).`);
         }
 
         // Automatically sign in the newly registered user with a fresh login token
@@ -172,9 +184,12 @@ export function AuthFormClient({ mode, capabilities }: AuthFormClientProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: recaptchaToken, action }),
       });
-      const checkData = await checkRes.json();
+      const checkData = await safeParseJson<{ ok?: boolean; error?: string }>(checkRes);
       if (!checkRes.ok || !checkData.ok) {
-        throw new Error(checkData.error || "reCAPTCHA verification failed.");
+        throw new Error(
+          checkData.error ||
+            `Verification service returned an unexpected response (HTTP ${checkRes.status}). Please check server logs and reCAPTCHA environment variables.`
+        );
       }
 
       await signIn("google", { callbackUrl: "/studio" });

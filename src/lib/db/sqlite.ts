@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import crypto from "crypto";
 import { getEnv } from "@/lib/env";
@@ -17,16 +18,32 @@ function getResolvedDbPath(): string {
     : path.join(/*turbopackIgnore: true*/ process.cwd(), configured);
 }
 
+function ensureWritableDir(targetPath: string): string {
+  const dir = path.dirname(targetPath);
+  try {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.accessSync(dir, fs.constants.W_OK);
+    return targetPath;
+  } catch {
+    // Fallback for read-only serverless filesystems (e.g., Vercel /var/task)
+    const fallbackPath = path.join(os.tmpdir(), "picasso-local.db");
+    const fallbackDir = path.dirname(fallbackPath);
+    if (!fs.existsSync(fallbackDir)) {
+      fs.mkdirSync(fallbackDir, { recursive: true });
+    }
+    console.warn(`[SQLite] Path "${targetPath}" is not writable. Falling back to "${fallbackPath}".`);
+    return fallbackPath;
+  }
+}
+
 export function getSqlite(): Database.Database {
   if (global.__picassoSqlite && global.__picassoSqlite.open) {
     return global.__picassoSqlite;
   }
 
-  const dbPath = getResolvedDbPath();
-  const dir = path.dirname(dbPath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
+  const dbPath = ensureWritableDir(getResolvedDbPath());
 
   const db = new Database(dbPath);
   db.pragma("journal_mode = WAL");
@@ -444,34 +461,52 @@ export function setCachedPromptResponse(
 // ---------------------------------------------------------------------------
 // Sliding Window Rate Limiting
 // ---------------------------------------------------------------------------
+// In-memory fallback used only if SQLite is unavailable on a restricted host
+const memRateLimits = new Map<string, number>();
+
 export function checkRateLimit(
   bucketKey: string,
   maxRequests = 20,
   windowSeconds = 60
 ): { allowed: boolean; remaining: number; resetAt: number } {
-  const db = getSqlite();
   const nowSec = Math.floor(Date.now() / 1000);
   const windowStart = Math.floor(nowSec / windowSeconds) * windowSeconds;
   const resetAt = (windowStart + windowSeconds) * 1000;
 
-  db.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).run(windowStart - windowSeconds * 2);
+  try {
+    const db = getSqlite();
+    db.prepare(`DELETE FROM rate_limits WHERE window_start < ?`).run(windowStart - windowSeconds * 2);
 
-  const row = db
-    .prepare(
-      `INSERT INTO rate_limits (bucket_key, window_start, request_count)
-       VALUES (?, ?, 1)
-       ON CONFLICT(bucket_key, window_start) DO UPDATE SET
-         request_count = request_count + 1
-       RETURNING request_count`
-    )
-    .get(bucketKey, windowStart) as { request_count: number };
+    const row = db
+      .prepare(
+        `INSERT INTO rate_limits (bucket_key, window_start, request_count)
+         VALUES (?, ?, 1)
+         ON CONFLICT(bucket_key, window_start) DO UPDATE SET
+           request_count = request_count + 1
+         RETURNING request_count`
+      )
+      .get(bucketKey, windowStart) as { request_count: number };
 
-  const count = row.request_count;
-  return {
-    allowed: count <= maxRequests,
-    remaining: Math.max(0, maxRequests - count),
-    resetAt,
-  };
+    const count = row.request_count;
+    return {
+      allowed: count <= maxRequests,
+      remaining: Math.max(0, maxRequests - count),
+      resetAt,
+    };
+  } catch (err) {
+    console.warn("[SQLite] Falling back to in-memory rate limit:", err);
+    const key = `${bucketKey}:${windowStart}`;
+    const count = (memRateLimits.get(key) ?? 0) + 1;
+    memRateLimits.set(key, count);
+    if (memRateLimits.size > 500) {
+      memRateLimits.clear();
+    }
+    return {
+      allowed: count <= maxRequests,
+      remaining: Math.max(0, maxRequests - count),
+      resetAt,
+    };
+  }
 }
 
 // ---------------------------------------------------------------------------

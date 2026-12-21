@@ -6,17 +6,17 @@ import { createCredentialsUser, findAuthUserByEmail } from "@/lib/db/users-repos
 import { hashPassword } from "@/lib/password";
 
 export async function POST(req: NextRequest) {
-  const ip = extractClientIp(req.headers) || "local";
-  const rl = checkRateLimit(`register:${ip}`, 10, 60);
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Too many sign-up attempts. Please try again in a minute." },
-      { status: 429 }
-    );
-  }
-
   try {
-    const body = await req.json();
+    const ip = extractClientIp(req.headers) || "local";
+    const rl = checkRateLimit(`register:${ip}`, 10, 60);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many sign-up attempts. Please try again in a minute." },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => ({}));
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
