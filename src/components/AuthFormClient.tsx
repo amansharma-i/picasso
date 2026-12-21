@@ -489,7 +489,15 @@ export function AuthFormClient({ mode, capabilities }: AuthFormClientProps) {
               Accounts &amp; stories stored locally in SQLite (WAL mode)
             </p>
             <p className="text-[10px] leading-relaxed text-stone-500">
-              This site is protected by reCAPTCHA and the Google{" "}
+              By continuing, you agree to Picasso&apos;s{" "}
+              <Link href="/terms" className="underline hover:text-stone-300">
+                Terms &amp; Conditions
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="underline hover:text-stone-300">
+                Privacy Policy
+              </Link>
+              . This site is protected by reCAPTCHA and the Google{" "}
               <a
                 href="https://policies.google.com/privacy"
                 target="_blank"
