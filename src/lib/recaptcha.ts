@@ -82,6 +82,20 @@ export async function verifyRecaptchaToken(
 
     const data = (await res.json()) as GoogleSiteVerifyResponse;
 
+    const errorCodes = data["error-codes"];
+    // Google can return a static score when the v3 key exceeds its quota.
+    if (errorCodes?.length) {
+      if (errorCodes.includes("Over free quota.")) {
+        console.warn("[reCAPTCHA] Site Verify quota exceeded; verification rejected.");
+      }
+      return {
+        ok: false,
+        score: null,
+        action: null,
+        error: "reCAPTCHA verification failed. Please try again.",
+      };
+    }
+
     if (!data.success) {
       return {
         ok: false,
