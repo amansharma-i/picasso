@@ -119,6 +119,11 @@ function initSchema(db: Database.Database) {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS google_captcha_approvals (
+      state_hash TEXT PRIMARY KEY,
+      expires_at INTEGER NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS rate_limits (
       bucket_key TEXT NOT NULL,
       window_start INTEGER NOT NULL,
@@ -456,6 +461,24 @@ export function setCachedPromptResponse(
   } catch (err) {
     console.error("[SQLite] Failed to cache prompt:", err);
   }
+}
+
+function googleStateHash(state: string): string {
+  return crypto.createHash("sha256").update(state).digest("hex");
+}
+
+export function recordGoogleCaptchaApproval(state: string): void {
+  const db = getSqlite();
+  const now = Date.now();
+  db.prepare("DELETE FROM google_captcha_approvals WHERE expires_at <= ?").run(now);
+  db.prepare("INSERT INTO google_captcha_approvals (state_hash, expires_at) VALUES (?, ?)")
+    .run(googleStateHash(state), now + 15 * 60_000); // Match the Auth.js state cookie lifetime.
+}
+
+export function consumeGoogleCaptchaApproval(state: string): boolean {
+  return getSqlite()
+    .prepare("DELETE FROM google_captcha_approvals WHERE state_hash = ? AND expires_at > ?")
+    .run(googleStateHash(state), Date.now()).changes === 1;
 }
 
 // ---------------------------------------------------------------------------

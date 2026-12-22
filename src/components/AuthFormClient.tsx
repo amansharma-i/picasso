@@ -178,21 +178,22 @@ export function AuthFormClient({ mode, capabilities }: AuthFormClientProps) {
       const action = isRegister ? "google_register" : "google_login";
       const recaptchaToken = await executeRecaptcha(action);
 
-      // Verify reCAPTCHA v3 server-side before redirecting to Google OAuth
-      const checkRes = await fetch("/api/auth/recaptcha", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: recaptchaToken, action }),
+      const result = await signIn("google", {
+        redirect: false,
+        redirectTo: "/studio",
+        recaptchaToken,
+        action,
       });
-      const checkData = await safeParseJson<{ ok?: boolean; error?: string }>(checkRes);
-      if (!checkRes.ok || !checkData.ok) {
-        throw new Error(
-          checkData.error ||
-            `Verification service returned an unexpected response (HTTP ${checkRes.status}). Please check server logs and reCAPTCHA environment variables.`
-        );
+      if (result?.error === "RecaptchaFailed") {
+        throw new Error("reCAPTCHA verification failed. Please refresh and try again.");
       }
-
-      await signIn("google", { callbackUrl: "/studio" });
+      if (result?.status === 429) {
+        throw new Error("Too many verification requests. Please pause a moment.");
+      }
+      if (!result?.ok || !result.url) {
+        throw new Error("Could not start Google sign-in. Please try again.");
+      }
+      window.location.assign(result.url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start Google sign-in.");
       setGoogleLoading(false);
