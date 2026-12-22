@@ -39,7 +39,7 @@ export function Footer({ capabilities }: { capabilities: SystemCapabilities }) {
         <div className="mt-10 flex flex-col gap-3 border-t border-[rgba(239,233,222,0.08)] pt-6 text-xs text-[#8a847a] sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono tabular-nums">© 2026 Picasso · picasso.zeap.lol</p>
           <p className="font-mono">
-            SQLite WAL ·{" "}
+            {capabilities.mongodbConfigured ? "MongoDB" : "MongoDB not configured"} ·{" "}
             {capabilities.geminiConfigured
               ? capabilities.geminiModel
               : "Preview engine"}{" "}

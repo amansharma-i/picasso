@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveActor } from "@/lib/auth-helper";
 import { createStoryRequestSchema } from "@/lib/validation";
 import { createStory, listStories } from "@/lib/db/stories-repository";
-import { checkRateLimit, logAnalyticsEvent } from "@/lib/db/sqlite";
+import { checkRateLimit, logAnalyticsEvent } from "@/lib/db/store";
 import { generateStoryWithCache } from "@/lib/ai";
 import { countWords, generateId, slugify } from "@/lib/utils";
 import type { StoryChapter, StoryDocument } from "@/lib/types";
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     const stories = await listStories(actor.userId, { search, genre, tag, favorite });
     return NextResponse.json({
       stories,
-      storageMode: "sqlite",
+      storageMode: "mongodb",
       isLocalPreview: false,
     });
   } catch (err) {
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Please sign in to create stories." }, { status: 401 });
   }
 
-  const rl = checkRateLimit(`gen:${actor.userId}`, 15, 60);
+  const rl = await checkRateLimit(`gen:${actor.userId}`, 15, 60);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "You're creating stories very fast! Please wait a moment and try again." },
@@ -104,14 +104,14 @@ export async function POST(req: NextRequest) {
       activePath: [chapterId],
       totalWordCount: wordCount,
       provider: result.provider,
-      storageSource: "sqlite",
+      storageSource: "mongodb",
       createdAt: now,
       updatedAt: now,
     };
 
     const saved = await createStory(draftDoc);
 
-    logAnalyticsEvent(actor.userId, "story_created", {
+    await logAnalyticsEvent(actor.userId, "story_created", {
       storyId: saved.id,
       genre: saved.genre,
       metadata: {

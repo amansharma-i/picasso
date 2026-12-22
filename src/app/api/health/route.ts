@@ -1,26 +1,25 @@
 import { NextResponse } from "next/server";
 import { getCapabilities } from "@/lib/env";
-import { getSqlite } from "@/lib/db/sqlite";
+import { connectMongo, getMongoStatus } from "@/lib/db/mongodb";
 
 export async function GET() {
   const capabilities = getCapabilities();
 
-  let sqliteHealthy = false;
-  let sqliteVersion = "";
-  try {
-    const db = getSqlite();
-    const row = db.prepare("SELECT sqlite_version() as version").get() as { version: string };
-    sqliteVersion = row.version;
-    sqliteHealthy = true;
-  } catch {
-    sqliteHealthy = false;
+  let mongoStatus = getMongoStatus();
+  if (capabilities.mongodbConfigured && mongoStatus !== "connected") {
+    try {
+      await connectMongo();
+      mongoStatus = getMongoStatus();
+    } catch {
+      mongoStatus = "disconnected";
+    }
   }
 
   return NextResponse.json({
-    ok: sqliteHealthy,
+    ok: mongoStatus === "connected",
     capabilities,
     services: {
-      sqlite: sqliteHealthy ? `connected (${sqliteVersion})` : "error",
+      mongodb: mongoStatus,
       gemini: capabilities.geminiConfigured ? `ready (${capabilities.geminiModel})` : "preview-mode",
       googleAuth: capabilities.googleAuthConfigured ? "configured" : "setup-pending",
       recaptcha: capabilities.recaptchaConfigured ? "active (v3)" : "setup-pending",

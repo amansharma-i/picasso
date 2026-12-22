@@ -13,7 +13,7 @@ import {
   hashPromptPayload,
   logAnalyticsEvent,
   setCachedPromptResponse,
-} from "@/lib/db/sqlite";
+} from "@/lib/db/store";
 
 export function getStoryAIProvider(): StoryAIProvider {
   if (getEnv().hasGemini) {
@@ -38,9 +38,9 @@ export async function generateStoryWithCache(
     titleHint: titleHint || "",
   });
 
-  const cached = getCachedPromptResponse<GeneratedStoryResult>(promptHash);
+  const cached = await getCachedPromptResponse<GeneratedStoryResult>(promptHash);
   if (cached) {
-    logAnalyticsEvent(userId, "cache_hit", {
+    await logAnalyticsEvent(userId, "cache_hit", {
       genre: config.genre,
       metadata: { op: "opening", provider: cached.provider },
     });
@@ -54,7 +54,7 @@ export async function generateStoryWithCache(
   }
 
   const result = await provider.generateOpening(config, titleHint);
-  setCachedPromptResponse(promptHash, result.provider, result.model, result, 120);
+  await setCachedPromptResponse(promptHash, result.provider, result.model, result, 120);
   return { result, cacheHit: false };
 }
 

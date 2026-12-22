@@ -1,9 +1,6 @@
-import {
-  sqliteCreateUser,
-  sqliteFindUserByEmail,
-  sqliteUpdateLastLogin,
-  sqliteUpsertOAuthUser,
-} from "@/lib/db/sqlite";
+import { connectMongo } from "@/lib/db/mongodb";
+import { UserModel } from "@/lib/db/models";
+import { generateId } from "@/lib/utils";
 
 export interface AuthUserRecord {
   id: string;
@@ -11,19 +8,23 @@ export interface AuthUserRecord {
   name: string;
   image: string | null;
   passwordHash: string | null;
-  storage: "sqlite";
+  storage: "mongodb";
 }
 
 export async function findAuthUserByEmail(email: string): Promise<AuthUserRecord | null> {
-  const row = sqliteFindUserByEmail(email);
-  if (!row) return null;
+  await connectMongo();
+  const normalized = email.trim().toLowerCase();
+  const doc = await UserModel.findOne({ email: normalized })
+    .select("+passwordHash")
+    .lean();
+  if (!doc) return null;
   return {
-    id: row.id,
-    email: row.email,
-    name: row.name,
-    image: row.image ?? null,
-    passwordHash: row.password_hash,
-    storage: "sqlite",
+    id: doc.id,
+    email: doc.email,
+    name: doc.name,
+    image: doc.image ?? null,
+    passwordHash: doc.passwordHash ?? null,
+    storage: "mongodb",
   };
 }
 
@@ -32,18 +33,26 @@ export async function createCredentialsUser(input: {
   email: string;
   passwordHash: string;
 }): Promise<AuthUserRecord> {
-  const row = sqliteCreateUser({
-    email: input.email,
-    name: input.name,
+  await connectMongo();
+  const id = generateId("usr");
+  const normalized = input.email.trim().toLowerCase();
+  const created = await UserModel.create({
+    id,
+    email: normalized,
+    name: input.name.trim(),
+    image: null,
+    provider: "credentials",
+    providerAccountId: id,
     passwordHash: input.passwordHash,
+    lastLoginAt: new Date(),
   });
   return {
-    id: row.id,
-    email: row.email,
-    name: row.name,
+    id: created.id,
+    email: created.email,
+    name: created.name,
     image: null,
-    passwordHash: row.password_hash,
-    storage: "sqlite",
+    passwordHash: input.passwordHash,
+    storage: "mongodb",
   };
 }
 
@@ -54,17 +63,61 @@ export async function upsertOAuthUser(input: {
   provider: string;
   providerAccountId: string;
 }): Promise<AuthUserRecord> {
-  const row = sqliteUpsertOAuthUser(input);
+  await connectMongo();
+  const normalized = input.email.trim().toLowerCase();
+  const existing = await UserModel.findOne({ email: normalized }).lean();
+
+  if (existing) {
+    const updated = await UserModel.findOneAndUpdate(
+      { id: existing.id },
+      {
+        $set: {
+          name: input.name || existing.name,
+          image: input.image ?? existing.image ?? null,
+          provider: input.provider,
+          providerAccountId: input.providerAccountId,
+          lastLoginAt: new Date(),
+        },
+      },
+      { new: true }
+    ).lean();
+
+    return {
+      id: updated!.id,
+      email: updated!.email,
+      name: updated!.name,
+      image: updated!.image ?? null,
+      passwordHash: null,
+      storage: "mongodb",
+    };
+  }
+
+  const id = input.providerAccountId || generateId("usr");
+  const created = await UserModel.create({
+    id,
+    email: normalized,
+    name: input.name || normalized.split("@")[0],
+    image: input.image ?? null,
+    provider: input.provider,
+    providerAccountId: input.providerAccountId,
+    passwordHash: null,
+    lastLoginAt: new Date(),
+  });
+
   return {
-    id: row.id,
-    email: row.email,
-    name: row.name,
-    image: row.image ?? null,
-    passwordHash: row.password_hash,
-    storage: "sqlite",
+    id: created.id,
+    email: created.email,
+    name: created.name,
+    image: created.image ?? null,
+    passwordHash: null,
+    storage: "mongodb",
   };
 }
 
 export async function touchUserLogin(email: string): Promise<void> {
-  sqliteUpdateLastLogin(email);
+  await connectMongo();
+  await UserModel.updateOne(
+    { email: email.trim().toLowerCase() },
+    { $set: { lastLoginAt: new Date() } }
+  );
 }

@@ -55,7 +55,7 @@ function buildTitleFromPremise(premise: string, genre: string): string {
 
 /**
  * Clearly labeled Preview Engine used only when GEMINI_API_KEY is not configured.
- * Lets users experience the full Picasso studio, branching, SQLite analytics, remixing,
+ * Lets users experience the full Picasso studio, branching, analytics, remixing,
  * and export workflows immediately before adding their live Gemini API key.
  */
 export class DemoPreviewStoryProvider implements StoryAIProvider {

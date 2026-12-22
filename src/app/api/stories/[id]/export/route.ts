@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveActor } from "@/lib/auth-helper";
 import { getStoryById } from "@/lib/db/stories-repository";
-import { logAnalyticsEvent } from "@/lib/db/sqlite";
+import { logAnalyticsEvent } from "@/lib/db/store";
 import { slugify } from "@/lib/utils";
 
 export async function GET(
@@ -53,7 +53,7 @@ export async function GET(
   lines.push("*Crafted with Picasso — AI Narrative & Story Studio*");
 
   if (actor) {
-    logAnalyticsEvent(actor.userId, "story_exported", {
+    await logAnalyticsEvent(actor.userId, "story_exported", {
       storyId: story.id,
       genre: story.genre,
       metadata: { format: "markdown", title: story.title },

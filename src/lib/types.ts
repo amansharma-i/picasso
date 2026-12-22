@@ -103,7 +103,7 @@ export interface StoryDocument {
   remixedFromTitle?: string | null;
   totalWordCount: number;
   provider: string;
-  storageSource: "sqlite" | "sample";
+  storageSource: "mongodb" | "sample";
   createdAt: string;
   updatedAt: string;
 }
@@ -130,17 +130,15 @@ export interface AnalyticsSummary {
   genreBreakdown: Array<{ genre: string; count: number }>;
   dailyActivity: Array<{ date: string; count: number }>;
   recentEvents: Array<{
-    id: number;
+    id: string;
     eventType: string;
     storyId: string | null;
     metadata: Record<string, unknown>;
     createdAt: string;
   }>;
-  sqliteStats: {
-    dbPath: string;
-    sizeKb: number;
-    walMode: boolean;
-    tableCounts: {
+  dbStats: {
+    engine: "MongoDB";
+    collectionCounts: {
       users: number;
       stories: number;
       analytics_events: number;
@@ -152,10 +150,10 @@ export interface AnalyticsSummary {
 }
 
 export interface SystemCapabilities {
-  sqliteReady: boolean;
+  mongodbConfigured: boolean;
   geminiConfigured: boolean;
   googleAuthConfigured: boolean;
   recaptchaConfigured: boolean;
   geminiModel: string;
-  storageMode: "sqlite";
+  storageMode: "mongodb";
 }

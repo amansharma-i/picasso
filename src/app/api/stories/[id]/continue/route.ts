@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveActor } from "@/lib/auth-helper";
 import { getStoryById, saveStory } from "@/lib/db/stories-repository";
-import { checkRateLimit, logAnalyticsEvent } from "@/lib/db/sqlite";
+import { checkRateLimit, logAnalyticsEvent } from "@/lib/db/store";
 import { continueStorySchema } from "@/lib/validation";
 import { continueChapterWithAI } from "@/lib/ai";
 import { countWords, generateId } from "@/lib/utils";
@@ -28,7 +28,7 @@ export async function POST(
     return NextResponse.json({ error: "Please sign in to branch chapters." }, { status: 401 });
   }
 
-  const rl = checkRateLimit(`branch:${actor.userId}`, 20, 60);
+  const rl = await checkRateLimit(`branch:${actor.userId}`, 20, 60);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Rate limit reached. Please pause a few seconds." }, { status: 429 });
   }
@@ -112,7 +112,7 @@ export async function POST(
       updatedAt: new Date().toISOString(),
     });
 
-    logAnalyticsEvent(actor.userId, "chapter_branched", {
+    await logAnalyticsEvent(actor.userId, "chapter_branched", {
       storyId: saved.id,
       genre: saved.genre,
       metadata: {

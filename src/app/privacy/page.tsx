@@ -187,7 +187,7 @@ export default function PrivacyPolicyPage() {
             </h2>
             <p>
               Account records, stories, branching chapters, draft snapshots, and analytics events
-              are stored in Picasso&apos;s SQLite database (WAL mode) with parameterized queries,
+              are stored in Picasso&apos;s MongoDB database with parameterized queries,
               sliding-window rate limiting, HTTPS transport encryption in production, and salted{" "}
               <code className="rounded bg-[#262421] px-1.5 py-0.5 font-mono text-xs text-[#efe9de]">scrypt</code>{" "}
               password hashing.

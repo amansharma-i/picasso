@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveActor } from "@/lib/auth-helper";
 import { deleteStory, getStoryById, saveStory } from "@/lib/db/stories-repository";
-import { logAnalyticsEvent } from "@/lib/db/sqlite";
+import { logAnalyticsEvent } from "@/lib/db/store";
 import { updateStorySchema } from "@/lib/validation";
 
 export async function GET(
@@ -18,7 +18,7 @@ export async function GET(
     }
 
     if (actor) {
-      logAnalyticsEvent(actor.userId, "story_viewed", {
+      await logAnalyticsEvent(actor.userId, "story_viewed", {
         storyId: story.id,
         genre: story.genre,
         metadata: { title: story.title },
@@ -80,7 +80,7 @@ export async function PATCH(
 
     const saved = await saveStory(nextStory);
     if (updates.isFavorite === true && !existing.isFavorite) {
-      logAnalyticsEvent(actor.userId, "story_favorited", {
+      await logAnalyticsEvent(actor.userId, "story_favorited", {
         storyId: saved.id,
         genre: saved.genre,
         metadata: { title: saved.title },
@@ -118,7 +118,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Story not found or unauthorized." }, { status: 404 });
     }
 
-    logAnalyticsEvent(actor.userId, "story_deleted", {
+    await logAnalyticsEvent(actor.userId, "story_deleted", {
       storyId: id,
       genre: existing.genre,
       metadata: { title: existing.title },

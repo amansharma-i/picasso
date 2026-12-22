@@ -57,8 +57,8 @@ const CAPABILITY_INDEX = [
   },
   {
     num: "05",
-    title: "SQLite storage and cache",
-    desc: "Stories, accounts, draft snapshots, SHA-256 prompt caching, rate limits, and activity logs run in local WAL-mode SQLite",
+    title: "Persistent MongoDB storage",
+    desc: "Stories, accounts, draft snapshots, SHA-256 prompt caching, rate limits, and activity logs persist in MongoDB across every deployment",
   },
   {
     num: "06",

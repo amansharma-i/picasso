@@ -1,7 +1,7 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
-import { consumeGoogleCaptchaApproval } from "@/lib/db/sqlite";
+import { consumeGoogleCaptchaApproval } from "@/lib/db/store";
 import { getEnv, requireAuthSecret } from "@/lib/env";
 import {
   findAuthUserByEmail,
@@ -105,7 +105,7 @@ const nextAuth = NextAuth((request) => ({
         // Auth.js has already validated this state against the browser cookie
         // and exchanged the authorization code. Consume the approval before any write.
         const states = request?.nextUrl.searchParams.getAll("state");
-        if (!user.email || states?.length !== 1 || !consumeGoogleCaptchaApproval(states[0])) {
+        if (!user.email || states?.length !== 1 || !(await consumeGoogleCaptchaApproval(states[0]))) {
           return false;
         }
 
@@ -118,7 +118,7 @@ const nextAuth = NextAuth((request) => ({
             providerAccountId: account.providerAccountId,
           });
         } catch (err) {
-          console.error("[Auth] Failed to upsert Google user in SQLite:", err);
+          console.error("[Auth] Failed to upsert Google user in MongoDB:", err);
         }
       }
       return true;

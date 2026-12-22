@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { registerSchema } from "@/lib/validation";
 import { extractClientIp, verifyRecaptchaToken } from "@/lib/recaptcha";
-import { checkRateLimit, logAnalyticsEvent } from "@/lib/db/sqlite";
+import { checkRateLimit, logAnalyticsEvent } from "@/lib/db/store";
 import { createCredentialsUser, findAuthUserByEmail } from "@/lib/db/users-repository";
 import { hashPassword } from "@/lib/password";
 
 export async function POST(req: NextRequest) {
   try {
     const ip = extractClientIp(req.headers) || "local";
-    const rl = checkRateLimit(`register:${ip}`, 10, 60);
+    const rl = await checkRateLimit(`register:${ip}`, 10, 60);
     if (!rl.allowed) {
       return NextResponse.json(
         { error: "Too many sign-up attempts. Please try again in a minute." },
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     const passwordHash = hashPassword(password);
     const created = await createCredentialsUser({ name, email, passwordHash });
 
-    logAnalyticsEvent(created.id, "user_registered", {
+    await logAnalyticsEvent(created.id, "user_registered", {
       metadata: {
         storage: created.storage,
         recaptchaSkipped: Boolean(recaptcha.skipped),

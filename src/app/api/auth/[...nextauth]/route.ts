@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { handlers } from "@/lib/auth";
-import { checkRateLimit, recordGoogleCaptchaApproval } from "@/lib/db/sqlite";
+import { checkRateLimit, recordGoogleCaptchaApproval } from "@/lib/db/store";
 import { getEnv } from "@/lib/env";
 import { extractClientIp, verifyRecaptchaToken } from "@/lib/recaptcha";
 
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = extractClientIp(req.headers);
-  if (!checkRateLimit(`recaptcha:${ip || "local"}`, 30, 60).allowed) {
+  if (!(await checkRateLimit(`recaptcha:${ip || "local"}`, 30, 60)).allowed) {
     return signInError(req, "RateLimited", 429);
   }
   const form = await req.clone().formData().catch(() => null);
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     if (!state) return signInError(req, "Configuration", 503);
     // Persist the approval before releasing Auth.js's redirect and state cookie.
     try {
-      recordGoogleCaptchaApproval(state);
+      await recordGoogleCaptchaApproval(state);
     } catch (err) {
       console.error("[Auth] Failed to record Google CAPTCHA approval:", err);
       return signInError(req, "Configuration", 503);

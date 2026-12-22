@@ -52,10 +52,10 @@ export function AnalyticsClient({
 
   const services = [
     {
-      name: "SQLite (WAL)",
-      status: health?.sqlite || "connected",
-      ok: true,
-      detail: `${analytics?.sqliteStats.walMode ? "WAL" : "Standard"} · ${analytics?.sqliteStats.sizeKb ?? 0} KB`,
+      name: "MongoDB",
+      status: health?.mongodb || (capabilities.mongodbConfigured ? "configured" : "unconfigured"),
+      ok: health?.mongodb === "connected",
+      detail: capabilities.mongodbConfigured ? "Persistent cloud database" : "MONGODB_URI not set",
     },
     {
       name: "AI engine",
@@ -106,7 +106,7 @@ export function AnalyticsClient({
           <div className="mb-6 flex items-baseline justify-between gap-4">
             <div>
               <h2 className="text-sm font-medium text-[#efe9de]">Activity, last 7 days</h2>
-              <p className="mt-0.5 text-xs text-[#8a847a]">Events recorded in SQLite</p>
+              <p className="mt-0.5 text-xs text-[#8a847a]">Events recorded in MongoDB</p>
             </div>
             <span className="font-mono text-xs tabular-nums text-[#8a847a]">
               Peak {maxDaily}
@@ -181,7 +181,7 @@ export function AnalyticsClient({
         </section>
       </div>
 
-      {/* System health table + SQLite counts + Activity log */}
+      {/* System health table + MongoDB collection counts + Activity log */}
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <div className="space-y-6">
           <section className="surface-card overflow-hidden rounded-xl">
@@ -215,13 +215,13 @@ export function AnalyticsClient({
 
           <section className="surface-card overflow-hidden rounded-xl">
             <div className="flex items-baseline justify-between border-b border-[rgba(239,233,222,0.08)] px-6 py-4">
-              <h2 className="text-sm font-medium text-[#efe9de]">SQLite tables</h2>
+              <h2 className="text-sm font-medium text-[#efe9de]">Collections</h2>
               <span className="font-mono text-[11px] text-[#8a847a]">
-                {analytics?.sqliteStats.dbPath || "data/picasso-local.db"}
+                {analytics?.dbStats.engine || "MongoDB"}
               </span>
             </div>
             <div className="divide-y divide-[rgba(239,233,222,0.06)]">
-              {Object.entries(analytics?.sqliteStats.tableCounts || {}).map(([table, count]) => (
+              {Object.entries(analytics?.dbStats.collectionCounts || {}).map(([table, count]) => (
                 <div
                   key={table}
                   className="flex items-center justify-between px-6 py-2.5 font-mono text-xs tabular-nums"

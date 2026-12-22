@@ -14,7 +14,7 @@ A production-ready, responsive Next.js TypeScript web application that combines 
 - **Framework**: Next.js 16 (App Router, TypeScript, Tailwind CSS v4)
 - **AI Engine**: Google Gemini (`@google/genai`) with pluggable provider architecture (`src/lib/ai/`)
 - **Authentication**: Auth.js v5 (`next-auth@beta`) with Google OAuth & Email/Password (scrypt + reCAPTCHA v3)
-- **Database**: SQLite (`better-sqlite3`, WAL mode) — zero external setup! Stores users, stories, branching chapter trees, tags, favorites, draft snapshots, SHA-256 prompt cache, sliding-window rate limits, and live analytics
+- **Database**: MongoDB (`mongoose`) — persistent cloud storage for users, stories, branching chapter trees, tags, favorites, draft snapshots, TTL prompt cache, sliding-window rate limits, single-use Google OAuth CAPTCHA approvals, and analytics
 - **Validation & Motion**: Zod, Framer Motion, Lucide React
 
 ## Quick Start
@@ -42,13 +42,13 @@ A production-ready, responsive Next.js TypeScript web application that combines 
    RECAPTCHA_SECRET_KEY="your-recaptcha-v3-secret-key"
    RECAPTCHA_MIN_SCORE="0.5"
 
-   SQLITE_DB_PATH="./data/picasso-local.db"
+   MONGODB_URI="mongodb+srv://<user>:<password>@<cluster>.mongodb.net/picasso?retryWrites=true&w=majority"
 
    GEMINI_API_KEY="your-google-ai-studio-key"
    GEMINI_MODEL="gemini-3.5-flash-lite"
    ```
 
-   > **First-run friendly:** SQLite initializes automatically, and the showcase and public stories are available without signing in. Saving stories or drafts and viewing personal activity requires a signed-in account and a unique `AUTH_SECRET`. Configure either Google OAuth or reCAPTCHA for email/password accounts. The Preview AI engine is available when `GEMINI_API_KEY` is unset.
+   > **First-run friendly:** Showcase and public stories are readable without signing in. Saving stories or drafts, signing in, and viewing personal activity require `AUTH_SECRET` and `MONGODB_URI`. The Preview AI engine is available when `GEMINI_API_KEY` is unset.
 
 3. **Run the development server:**
    ```bash
@@ -70,9 +70,9 @@ A production-ready, responsive Next.js TypeScript web application that combines 
 
 ## Key Routes
 - `/` — Cinematic landing page with live Quick Spark composer & featured anthology
-- `/studio` — Full Story Studio (genre, tone, voice, cast builder, world lore, SQLite drafts)
+- `/studio` — Full Story Studio (genre, tone, voice, cast builder, world lore, saved drafts)
 - `/library` — Searchable, filterable story library with favorites, tags, remix, export & delete
 - `/story/[id]` — Distraction-free chapter reader, branching timeline map, continue/custom branch, remix, Markdown download & print-ready PDF
-- `/analytics` — SQLite WAL health dashboard (Gemini, Google Auth, reCAPTCHA v3) & activity charts
+- `/analytics` — MongoDB health dashboard (Gemini, Google Auth, reCAPTCHA v3) & activity charts
 - `/api/health` — JSON health check endpoint for monitoring
 ~ Aman Sharma

@@ -12,6 +12,7 @@ function readValidatedAuthSecret(): string {
 }
 
 export function getEnv() {
+  const mongodbUri = process.env.MONGODB_URI?.trim() || "";
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim() || "";
   const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
   const googleClientId = process.env.AUTH_GOOGLE_ID?.trim() || "";
@@ -24,9 +25,9 @@ export function getEnv() {
       ? parsedMinScore
       : 0.5;
   const authSecret = readValidatedAuthSecret();
-  const sqliteDbPath = process.env.SQLITE_DB_PATH?.trim() || "./data/picasso-local.db";
 
   return {
+    mongodbUri,
     geminiApiKey,
     geminiModel,
     googleClientId,
@@ -35,7 +36,7 @@ export function getEnv() {
     recaptchaSecretKey,
     recaptchaMinScore,
     authSecret,
-    sqliteDbPath,
+    hasMongo: mongodbUri.length > 0,
     hasAuthSecret: authSecret.length > 0,
     hasGemini: geminiApiKey.length > 0,
     hasGoogleAuth: googleClientId.length > 0 && googleClientSecret.length > 0,
@@ -56,11 +57,11 @@ export function requireAuthSecret(): string {
 export function getCapabilities(): SystemCapabilities {
   const env = getEnv();
   return {
-    sqliteReady: true,
+    mongodbConfigured: env.hasMongo,
     geminiConfigured: env.hasGemini,
     googleAuthConfigured: env.hasGoogleAuth,
     recaptchaConfigured: env.hasRecaptcha,
     geminiModel: env.geminiModel,
-    storageMode: "sqlite",
+    storageMode: "mongodb",
   };
 }

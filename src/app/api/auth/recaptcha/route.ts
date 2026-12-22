@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { recaptchaCheckSchema } from "@/lib/validation";
 import { extractClientIp, verifyRecaptchaToken } from "@/lib/recaptcha";
-import { checkRateLimit } from "@/lib/db/sqlite";
+import { checkRateLimit } from "@/lib/db/store";
 
 export async function POST(req: NextRequest) {
   try {
     const ip = extractClientIp(req.headers) || "local";
-    const rl = checkRateLimit(`recaptcha:${ip}`, 30, 60);
+    const rl = await checkRateLimit(`recaptcha:${ip}`, 30, 60);
     if (!rl.allowed) {
       return NextResponse.json(
         { ok: false, error: "Too many verification requests. Please pause a moment." },

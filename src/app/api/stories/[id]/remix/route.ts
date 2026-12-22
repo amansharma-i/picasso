@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveActor } from "@/lib/auth-helper";
 import { createStory, getStoryById } from "@/lib/db/stories-repository";
-import { checkRateLimit, logAnalyticsEvent } from "@/lib/db/sqlite";
+import { checkRateLimit, logAnalyticsEvent } from "@/lib/db/store";
 import { remixStorySchema } from "@/lib/validation";
 import { generateStoryWithCache } from "@/lib/ai";
 import { countWords, generateId, slugify } from "@/lib/utils";
@@ -17,7 +17,7 @@ export async function POST(
     return NextResponse.json({ error: "Sign in to remix stories." }, { status: 401 });
   }
 
-  const rl = checkRateLimit(`remix:${actor.userId}`, 15, 60);
+  const rl = await checkRateLimit(`remix:${actor.userId}`, 15, 60);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Please wait a moment before remixing again." }, { status: 429 });
   }
@@ -90,14 +90,14 @@ export async function POST(
       remixedFromTitle: source.title,
       totalWordCount: wordCount,
       provider: result.provider,
-      storageSource: "sqlite",
+      storageSource: "mongodb",
       createdAt: now,
       updatedAt: now,
     };
 
     const saved = await createStory(newStory);
 
-    logAnalyticsEvent(actor.userId, "story_remixed", {
+    await logAnalyticsEvent(actor.userId, "story_remixed", {
       storyId: saved.id,
       genre: saved.genre,
       metadata: {

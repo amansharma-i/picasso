@@ -246,7 +246,7 @@ export function StudioClient({ capabilities }: { capabilities: SystemCapabilitie
       pushToast({
         kind: "success",
         title: "Draft saved",
-        description: "Stored locally in SQLite.",
+        description: "Stored in MongoDB.",
       });
     } catch (err) {
       pushToast({
