@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import {
   AlertCircle,
@@ -49,13 +49,26 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
   return { score, label: "Strong", color: "bg-[#4cc38a]" };
 }
 
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  RecaptchaFailed: "Security verification failed. Refresh the page and try again.",
+  RateLimited: "Too many sign-in attempts. Wait a minute and try again.",
+  Configuration: "Google sign-in is not configured properly on this server.",
+  AccessDenied: "Sign-in was denied. Please try again.",
+  OAuthCallbackError: "Google sign-in could not be completed. Please try again.",
+};
+
 export function AuthFormClient({ mode, capabilities }: AuthFormClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { pushToast } = useToast();
   const { execute: executeRecaptcha, isConfigured: recaptchaLive, isReady: recaptchaReady } =
     useRecaptcha();
 
   const isRegister = mode === "register";
+  const urlErrorCode = searchParams.get("error");
+  const initialError = urlErrorCode
+    ? AUTH_ERROR_MESSAGES[urlErrorCode] || "Authentication failed. Please try again."
+    : null;
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -65,7 +78,7 @@ export function AuthFormClient({ mode, capabilities }: AuthFormClientProps) {
 
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
   const strength = useMemo(() => getPasswordStrength(password), [password]);
 
@@ -171,20 +184,13 @@ export function AuthFormClient({ mode, capabilities }: AuthFormClientProps) {
       const action = isRegister ? "google_register" : "google_login";
       const recaptchaToken = await executeRecaptcha(action);
 
-      const checkRes = await fetch("/api/auth/recaptcha", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: recaptchaToken, action }),
+      // Send recaptchaToken and action directly in the POST /api/auth/signin/google
+      // form body so the server verifies them once and binds approval to OAuth state.
+      await signIn("google", {
+        callbackUrl: "/studio",
+        recaptchaToken,
+        action,
       });
-      const checkData = await safeParseJson<{ ok?: boolean; error?: string }>(checkRes);
-      if (!checkRes.ok || !checkData.ok) {
-        throw new Error(
-          checkData.error ||
-            `Verification service returned HTTP ${checkRes.status}. Check server logs and reCAPTCHA configuration`
-        );
-      }
-
-      await signIn("google", { callbackUrl: "/studio" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start Google sign-in");
       setGoogleLoading(false);
