@@ -12,11 +12,13 @@ export function getEnv() {
     Number.isFinite(parsedMinScore) && parsedMinScore >= 0 && parsedMinScore <= 1
       ? parsedMinScore
       : 0.5;
-  const authSecret =
-    process.env.AUTH_SECRET?.trim() ||
-    (process.env.NODE_ENV !== "production"
-      ? "picasso-dev-ephemeral-secret-change-in-production"
-      : "");
+  const configuredAuthSecret = process.env.AUTH_SECRET?.trim() || "";
+  const oldPlaceholders = [
+    "replace-with-a-long-random-secret",
+    "picasso-dev-ephemeral-secret-change-in-production",
+    "picasso-build-placeholder-secret",
+  ];
+  const authSecret = oldPlaceholders.includes(configuredAuthSecret) ? "" : configuredAuthSecret;
   const sqliteDbPath = process.env.SQLITE_DB_PATH?.trim() || "./data/picasso-local.db";
 
   return {

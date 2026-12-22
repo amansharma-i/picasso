@@ -89,7 +89,7 @@ const providers = [
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
-  secret: env.authSecret || "picasso-build-placeholder-secret",
+  secret: env.authSecret,
   session: {
     strategy: "jwt",
   },

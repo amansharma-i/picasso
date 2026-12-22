@@ -23,14 +23,14 @@ export async function listStories(
 
 export async function getStoryById(
   id: string,
-  requesterUserId?: string | null
+  requesterUserId: string | null
 ): Promise<StoryDocument | null> {
   const sample = getSampleStories().find((s) => s.id === id || s.slug === id);
   if (sample) return sample;
 
   const local = sqliteGetStoryById(id);
   if (!local) return null;
-  if (local.isPublic || !requesterUserId || local.userId === requesterUserId) {
+  if (local.isPublic || local.userId === requesterUserId) {
     return local;
   }
   return null;
