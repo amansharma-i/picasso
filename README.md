@@ -24,9 +24,15 @@ A production-ready, responsive Next.js TypeScript web application that combines 
    cp .env.example .env.local
    ```
 
-2. **Fill in `.env.local` for full production mode:**
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:dd132a4011606188ce0a8c7a3e6f1d5f640c829575db73163f51caf47a3c3e19 -->
+
+2. **Generate an auth secret and configure `.env.local`:**
+
+   Run `npx auth secret` and set `AUTH_SECRET` to the generated value. Set a separate generated secret in each deployment's runtime environment. Auth and Studio Preview both require it.
    ```env
-   AUTH_SECRET="generate-via-npx-auth-secret"
+   AUTH_SECRET=""
    AUTH_URL="http://localhost:3000"
    AUTH_GOOGLE_ID="your-google-oauth-client-id"
    AUTH_GOOGLE_SECRET="your-google-oauth-client-secret"
@@ -42,6 +48,8 @@ A production-ready, responsive Next.js TypeScript web application that combines 
    ```
 
    > **First-run friendly:** SQLite initializes automatically on first run with zero external database setup. Before adding API keys, Picasso transparently labels `Preview AI` when `GEMINI_API_KEY` is unset and `Studio Preview` when Google OAuth is unset.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 3. **Run the development server:**
    ```bash

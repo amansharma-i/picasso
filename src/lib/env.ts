@@ -12,11 +12,6 @@ export function getEnv() {
     Number.isFinite(parsedMinScore) && parsedMinScore >= 0 && parsedMinScore <= 1
       ? parsedMinScore
       : 0.5;
-  const authSecret =
-    process.env.AUTH_SECRET?.trim() ||
-    (process.env.NODE_ENV !== "production"
-      ? "picasso-dev-ephemeral-secret-change-in-production"
-      : "");
   const sqliteDbPath = process.env.SQLITE_DB_PATH?.trim() || "./data/picasso-local.db";
 
   return {
@@ -27,7 +22,6 @@ export function getEnv() {
     recaptchaSiteKey,
     recaptchaSecretKey,
     recaptchaMinScore,
-    authSecret,
     sqliteDbPath,
     hasGemini: geminiApiKey.length > 0,
     hasGoogleAuth: googleClientId.length > 0 && googleClientSecret.length > 0,

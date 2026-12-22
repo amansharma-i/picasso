@@ -15,26 +15,22 @@ export const LOCAL_PREVIEW_USER_ID = "local-preview-studio";
 /**
  * Resolves the active actor for API routes and server handlers.
  * - When Google Auth is configured, returns null if not signed in (caller returns 401).
- * - When Google Auth is not yet configured in local setup, returns an explicit
- *   local-preview scope so the user can test every workflow transparently.
+ * - With a configured auth secret and no Google Auth, unsigned requests use
+ *   the explicit local-preview scope.
  */
 export async function resolveActor(): Promise<ResolvedActor | null> {
   const { hasGoogleAuth } = getEnv();
 
-  try {
-    const session = await auth();
-    if (session?.user?.id) {
-      return {
-        userId: session.user.id,
-        name: session.user.name || "Picasso Writer",
-        image: session.user.image ?? null,
-        email: session.user.email ?? null,
-        isAuthenticated: true,
-        isLocalPreview: false,
-      };
-    }
-  } catch {
-    // Session unavailable during unconfigured local setup
+  const session = await auth();
+  if (session?.user?.id) {
+    return {
+      userId: session.user.id,
+      name: session.user.name || "Picasso Writer",
+      image: session.user.image ?? null,
+      email: session.user.email ?? null,
+      isAuthenticated: true,
+      isLocalPreview: false,
+    };
   }
 
   if (!hasGoogleAuth) {

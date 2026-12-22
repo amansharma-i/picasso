@@ -1,4 +1,5 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
+import type { NextAuthConfig } from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import { getEnv } from "@/lib/env";
@@ -87,9 +88,8 @@ const providers = [
   }),
 ];
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const authConfig = {
   providers,
-  secret: env.authSecret || "picasso-build-placeholder-secret",
   session: {
     strategy: "jwt",
   },
@@ -131,4 +131,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   trustHost: true,
+} satisfies NextAuthConfig;
+
+export const { handlers, auth, signIn, signOut } = NextAuth(() => {
+  const secret = process.env.AUTH_SECRET?.trim();
+  if (!secret) {
+    throw new Error("AUTH_SECRET must be set before serving authentication requests.");
+  }
+
+  return { ...authConfig, secret };
 });
