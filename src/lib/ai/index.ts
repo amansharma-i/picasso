@@ -28,8 +28,10 @@ export async function generateStoryWithCache(
   titleHint?: string
 ): Promise<{ result: GeneratedStoryResult; cacheHit: boolean }> {
   const provider = getStoryAIProvider();
+  // Scope openings to the requester and leave legacy shared keys unreachable.
   const promptHash = hashPromptPayload({
     op: "opening",
+    userId,
     provider: provider.id,
     model: provider.model,
     config,
