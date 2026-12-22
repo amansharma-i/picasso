@@ -91,11 +91,12 @@ export async function verifyRecaptchaToken(
       };
     }
 
-    if (data.action && data.action !== expectedAction) {
+    const isGoogleAuth = expectedAction === "google_login" || expectedAction === "google_register";
+    if (data.action !== expectedAction && (isGoogleAuth || data.action)) {
       return {
         ok: false,
         score: data.score ?? null,
-        action: data.action,
+        action: data.action ?? null,
         error: "reCAPTCHA action mismatch. Please refresh and retry.",
       };
     }

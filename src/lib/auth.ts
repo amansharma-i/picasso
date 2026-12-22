@@ -1,6 +1,7 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
+import { consumeGoogleCaptchaApproval } from "@/lib/db/sqlite";
 import { getEnv } from "@/lib/env";
 import {
   findAuthUserByEmail,
@@ -27,6 +28,7 @@ const providers = [
         Google({
           clientId: env.googleClientId,
           clientSecret: env.googleClientSecret,
+          checks: ["pkce", "state"],
           authorization: {
             params: {
               prompt: "consent",
@@ -87,7 +89,8 @@ const providers = [
   }),
 ];
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth } = NextAuth((request) => ({
+  basePath: "/api/auth",
   providers,
   secret: env.authSecret || "picasso-build-placeholder-secret",
   session: {
@@ -98,7 +101,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     async signIn({ user, account }) {
-      if (account?.provider === "google" && user.email) {
+      if (account?.provider === "google") {
+        // Auth.js has already validated this state against the browser cookie
+        // and exchanged the authorization code. Consume the approval before any write.
+        const states = request?.nextUrl.searchParams.getAll("state");
+        if (!user.email || states?.length !== 1 || !consumeGoogleCaptchaApproval(states[0])) {
+          return false;
+        }
+
         try {
           await upsertOAuthUser({
             email: user.email,
@@ -131,4 +141,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   trustHost: true,
-});
+}));
