@@ -13,26 +13,15 @@ import {
   Heart,
   Loader2,
   Printer,
-  Send,
   Shuffle,
-  Sparkles,
   Type,
 } from "lucide-react";
 import { TONES } from "@/lib/validation";
 import type { BranchChoice, StoryChapter, StoryDocument, StoryTone } from "@/lib/types";
 import { InkReveal } from "@/components/InkReveal";
-import { SpotlightCard } from "@/components/SpotlightCard";
 import { RemixModal } from "@/components/RemixModal";
 import { useToast } from "@/components/Toast";
 import { estimateReadingTime } from "@/lib/utils";
-
-const MOOD_STYLES: Record<BranchChoice["mood"], string> = {
-  bold: "border-amber-400/30 bg-amber-400/10 text-amber-200",
-  mysterious: "border-violet-400/30 bg-violet-400/10 text-violet-200",
-  tender: "border-pink-400/30 bg-pink-400/10 text-pink-200",
-  twist: "border-rose-400/30 bg-rose-400/10 text-rose-200",
-  clever: "border-cyan-400/30 bg-cyan-400/10 text-cyan-200",
-};
 
 export function ReaderClient({ initialStory }: { initialStory: StoryDocument }) {
   const router = useRouter();
@@ -50,7 +39,6 @@ export function ReaderClient({ initialStory }: { initialStory: StoryDocument }) 
   const [remixOpen, setRemixOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Branching composer state
   const [customDirection, setCustomDirection] = useState("");
   const [toneShift, setToneShift] = useState<StoryTone | "">("");
   const [branching, setBranching] = useState(false);
@@ -112,7 +100,7 @@ export function ReaderClient({ initialStory }: { initialStory: StoryDocument }) 
       .join("\n\n---\n\n");
     await navigator.clipboard.writeText(`${story.title}\n\n${plain}`);
     setCopied(true);
-    pushToast({ kind: "success", title: "Copied manuscript to clipboard" });
+    pushToast({ kind: "success", title: "Copied to clipboard" });
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -121,8 +109,8 @@ export function ReaderClient({ initialStory }: { initialStory: StoryDocument }) 
     if (isSample) {
       pushToast({
         kind: "info",
-        title: "Remix to branch!",
-        description: "Showcase stories are read-only. Click Remix to fork your own edition.",
+        title: "Remix to branch",
+        description: "Sample stories are read-only. Create a remix to add chapters.",
       });
       setRemixOpen(true);
       return;
@@ -142,14 +130,14 @@ export function ReaderClient({ initialStory }: { initialStory: StoryDocument }) 
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to generate chapter.");
+      if (!res.ok) throw new Error(data.error || "Failed to generate chapter");
 
       setStory(data.story);
       setFreshChapterId(data.newChapter?.id || null);
       setCustomDirection("");
       pushToast({
         kind: "success",
-        title: `Chapter ${data.newChapter.chapterNumber} forged`,
+        title: `Chapter ${data.newChapter.chapterNumber} added`,
         description: data.newChapter.title,
       });
 
@@ -169,192 +157,187 @@ export function ReaderClient({ initialStory }: { initialStory: StoryDocument }) 
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-      {/* Sticky Reader Toolbar */}
-      <div className="no-print glass-panel sticky top-20 z-30 mb-8 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 sm:px-5">
-        <div className="flex items-center gap-2">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+      {/* Reader toolbar */}
+      <div className="no-print sticky top-16 z-30 mb-8 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(239,233,222,0.08)] bg-[#1c1a18] px-3 py-2">
+        <div className="flex items-center gap-1">
           <button
             onClick={() => router.push("/library")}
-            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-stone-300 transition hover:bg-white/10 hover:text-stone-100"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-[#aaa398] transition-colors hover:bg-[#262421] hover:text-[#efe9de]"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
             Library
           </button>
-          <span className="hidden h-4 w-px bg-white/10 sm:inline-block" />
+          <span className="h-4 w-px bg-[rgba(239,233,222,0.08)]" />
           <button
             onClick={() => setShowTree((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/25 bg-violet-500/10 px-2.5 py-1.5 text-xs font-medium text-violet-200 transition hover:bg-violet-500/20"
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs transition-colors ${
+              showTree
+                ? "bg-[#262421] text-[#efe9de]"
+                : "text-[#aaa398] hover:bg-[#262421] hover:text-[#efe9de]"
+            }`}
           >
-            <GitBranch className="h-3.5 w-3.5" />
-            Branches ({story.chapters.length})
+            <GitBranch className="h-4 w-4" strokeWidth={1.5} />
+            <span className="tabular-nums">Branches ({story.chapters.length})</span>
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             onClick={() => setFontScale((s) => (s === "normal" ? "large" : "normal"))}
-            className="rounded-xl p-2 text-stone-300 transition hover:bg-white/10"
+            className="rounded-lg p-2 text-[#aaa398] transition-colors hover:bg-[#262421] hover:text-[#efe9de]"
             title="Toggle text size"
             aria-label="Toggle text size"
           >
-            <Type className="h-4 w-4" />
+            <Type className="h-4 w-4" strokeWidth={1.5} />
           </button>
           <button
             onClick={toggleFavorite}
-            className="rounded-xl p-2 text-stone-300 transition hover:bg-white/10"
-            title={story.isFavorite ? "Unfavorite" : "Favorite"}
+            className="rounded-lg p-2 text-[#aaa398] transition-colors hover:bg-[#262421] hover:text-[#efe9de]"
+            title={story.isFavorite ? "Remove favorite" : "Favorite"}
             aria-label="Toggle favorite"
           >
-            <Heart className={`h-4 w-4 ${story.isFavorite ? "fill-rose-400 text-rose-400" : ""}`} />
+            <Heart
+              className={`h-4 w-4 ${story.isFavorite ? "fill-[#d99a3e] text-[#d99a3e]" : ""}`}
+              strokeWidth={1.5}
+            />
           </button>
           <button
             onClick={() => setRemixOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-stone-200 transition hover:border-violet-400/35 hover:text-violet-200"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-[#aaa398] transition-colors hover:bg-[#262421] hover:text-[#efe9de]"
           >
-            <Shuffle className="h-3.5 w-3.5" />
+            <Shuffle className="h-4 w-4" strokeWidth={1.5} />
             <span className="hidden sm:inline">Remix</span>
           </button>
           <button
             onClick={copyStoryText}
-            className="rounded-xl p-2 text-stone-300 transition hover:bg-white/10"
+            className="rounded-lg p-2 text-[#aaa398] transition-colors hover:bg-[#262421] hover:text-[#efe9de]"
             title="Copy text"
             aria-label="Copy story text"
           >
-            {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+            {copied ? (
+              <Check className="h-4 w-4 text-[#4cc38a]" strokeWidth={1.5} />
+            ) : (
+              <Copy className="h-4 w-4" strokeWidth={1.5} />
+            )}
           </button>
           <a
             href={`/api/stories/${story.id}/export`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-stone-200 transition hover:border-amber-400/35 hover:text-amber-200"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-[#aaa398] transition-colors hover:bg-[#262421] hover:text-[#efe9de]"
             title="Download Markdown"
           >
-            <Download className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">.md</span>
+            <Download className="h-4 w-4" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Markdown</span>
           </a>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/15 px-2.5 py-1.5 text-xs font-semibold text-amber-200 ring-1 ring-amber-400/30 transition hover:bg-amber-400/25"
-            title="Print or Save as PDF"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#efe9de] px-3 text-xs font-medium text-[#161513] transition-colors hover:bg-[#e3dacb]"
+            title="Print or save as PDF"
           >
-            <Printer className="h-3.5 w-3.5" />
+            <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span className="hidden sm:inline">PDF</span>
           </button>
         </div>
       </div>
 
-      {/* Collapsible Branch Tree Map */}
+      {/* Collapsible branch map */}
       <AnimatePresence>
         {showTree && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="no-print mb-8 overflow-hidden"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="no-print surface-card mb-8 rounded-xl p-5"
           >
-            <SpotlightCard className="p-5">
-              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-stone-100">
-                <GitBranch className="h-4 w-4 text-violet-300" />
-                Narrative Branch Map
-              </h2>
-              <div className="space-y-2">
-                {story.chapters.map((ch) => {
-                  const inActivePath = story.activePath.includes(ch.id);
-                  return (
-                    <button
-                      key={ch.id}
-                      onClick={() => selectBranchChapter(ch.id)}
-                      style={{ marginLeft: `${Math.min(ch.chapterNumber - 1, 5) * 20}px` }}
-                      className={`flex w-[calc(100%-20px)] max-w-xl items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
-                        inActivePath
-                          ? "border-amber-400/40 bg-amber-400/12 text-amber-100"
-                          : "border-white/10 bg-white/[0.03] text-stone-400 hover:border-white/25 hover:text-stone-200"
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="font-semibold">
-                          Ch. {ch.chapterNumber}: {ch.title}
+            <h2 className="mb-3 text-sm font-medium text-[#efe9de]">Branch map</h2>
+            <div className="space-y-1.5">
+              {story.chapters.map((ch) => {
+                const inActivePath = story.activePath.includes(ch.id);
+                return (
+                  <button
+                    key={ch.id}
+                    onClick={() => selectBranchChapter(ch.id)}
+                    style={{ marginLeft: `${Math.min(ch.chapterNumber - 1, 5) * 16}px` }}
+                    className={`flex w-[calc(100%-16px)] max-w-xl items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                      inActivePath
+                        ? "border-[#d99a3e] bg-[rgba(217,154,62,0.1)] text-[#efe9de]"
+                        : "border-[rgba(239,233,222,0.08)] bg-[#161513] text-[#aaa398] hover:border-[rgba(239,233,222,0.16)] hover:text-[#efe9de]"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium tabular-nums">
+                        Ch. {String(ch.chapterNumber).padStart(2, "0")} — {ch.title}
+                      </p>
+                      {ch.branchLabel && (
+                        <p className="mt-0.5 truncate text-[11px] text-[#8a847a]">
+                          {ch.branchLabel}
                         </p>
-                        {ch.branchLabel && (
-                          <p className="mt-0.5 truncate text-[10px] opacity-80">
-                            ↳ &ldquo;{ch.branchLabel}&rdquo;
-                          </p>
-                        )}
-                      </div>
-                      <span className="ml-3 shrink-0 font-mono text-[10px] opacity-75">
-                        {ch.wordCount}w
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </SpotlightCard>
+                      )}
+                    </div>
+                    <span className="ml-3 shrink-0 font-mono text-[11px] tabular-nums text-[#8a847a]">
+                      {ch.wordCount} w
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Main Manuscript Container */}
-      <article className="print-container glass-panel mx-auto max-w-3xl rounded-3xl px-6 py-10 shadow-2xl sm:px-12 sm:py-14">
-        {/* Title Header */}
-        <header className="mb-12 border-b border-white/[0.09] pb-10 text-center">
-          <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
-            <span
-              className="rounded-full px-3 py-1 text-[11px] font-semibold"
-              style={{
-                backgroundColor: `${story.coverAccent}22`,
-                color: story.coverAccent,
-              }}
-            >
-              {story.genre}
-            </span>
-            <span className="rounded-full bg-white/[0.06] px-3 py-1 text-[11px] text-stone-300">
-              {story.tone}
-            </span>
-            <span className="rounded-full bg-white/[0.06] px-3 py-1 text-[11px] text-stone-400">
-              {story.config.pov}
-            </span>
-          </div>
+      {/* Manuscript folio (moment) */}
+      <article className="print-container surface-card mx-auto max-w-3xl rounded-2xl px-6 py-10 sm:px-14 sm:py-14">
+        <header className="mb-12 border-b border-[rgba(239,233,222,0.08)] pb-10 text-center">
+          <p className="font-mono text-xs text-[#d99a3e]">
+            {story.genre} · {story.tone} · {story.config.pov}
+          </p>
 
-          <h1 className="font-serif text-4xl leading-tight text-stone-50 sm:text-6xl">
+          <h1 className="mt-4 font-serif text-4xl leading-[1.08] tracking-[-0.015em] text-[#efe9de] sm:text-5xl">
             {story.title}
           </h1>
-          <p className="mx-auto mt-4 max-w-xl font-serif text-lg italic leading-relaxed text-stone-300 sm:text-xl">
+          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#aaa398]">
             {story.tagline}
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 font-mono text-[11px] text-stone-500">
-            <span>By {story.authorName}</span>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono text-xs tabular-nums text-[#8a847a]">
+            <span>{story.authorName}</span>
             <span>·</span>
-            <span>{orderedPath.length} chapter{orderedPath.length === 1 ? "" : "s"}</span>
+            <span>{orderedPath.length} ch</span>
             <span>·</span>
             <span>{story.totalWordCount.toLocaleString()} words</span>
             <span>·</span>
-            <span>~{estimateReadingTime(orderedPath.map((c) => c.content).join(" "))} min read</span>
+            <span>
+              {estimateReadingTime(orderedPath.map((c) => c.content).join(" "))} min read
+            </span>
           </div>
 
           {story.remixedFromTitle && (
-            <p className="mt-3 text-xs text-violet-300">
-              Remixed from &ldquo;{story.remixedFromTitle}&rdquo;
+            <p className="mt-3 text-xs text-[#8a847a]">
+              Remixed from {story.remixedFromTitle}
             </p>
           )}
         </header>
 
-        {/* Chapters */}
-        <div className={fontScale === "large" ? "text-[1.08rem]" : ""}>
+        <div className={fontScale === "large" ? "text-[1.06rem]" : ""}>
           {orderedPath.map((chapter, idx) => (
             <section
               key={chapter.id}
               id={`chapter-${chapter.id}`}
-              className={idx > 0 ? "mt-16 border-t border-white/[0.08] pt-14" : ""}
+              className={
+                idx > 0 ? "mt-16 border-t border-[rgba(239,233,222,0.08)] pt-14" : ""
+              }
             >
               <div className="mb-8 text-center">
-                <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-amber-300/85">
-                  Chapter {chapter.chapterNumber}
+                <p className="font-mono text-xs tabular-nums text-[#d99a3e]">
+                  Chapter {String(chapter.chapterNumber).padStart(2, "0")}
                 </p>
-                <h2 className="mt-2 font-serif text-3xl text-stone-100 sm:text-4xl">
+                <h2 className="mt-2 font-serif text-3xl text-[#efe9de] sm:text-4xl">
                   {chapter.title}
                 </h2>
                 {chapter.branchLabel && (
-                  <p className="mt-2 text-xs italic text-violet-300/90">
-                    Chosen path: &ldquo;{chapter.branchLabel}&rdquo;
+                  <p className="mt-2 text-xs text-[#8a847a]">
+                    Choice: {chapter.branchLabel}
                   </p>
                 )}
               </div>
@@ -365,7 +348,7 @@ export function ReaderClient({ initialStory }: { initialStory: StoryDocument }) 
                 onComplete={() => setFreshChapterId(null)}
               />
 
-              <div className="no-print mt-6 flex items-center justify-between text-[10px] font-mono text-stone-500">
+              <div className="no-print mt-8 flex items-center justify-between border-t border-[rgba(239,233,222,0.06)] pt-3 font-mono text-[11px] tabular-nums text-[#8a847a]">
                 <span>{chapter.wordCount} words</span>
                 <span>{chapter.provider}</span>
               </div>
@@ -373,24 +356,23 @@ export function ReaderClient({ initialStory }: { initialStory: StoryDocument }) 
           ))}
         </div>
 
-        {/* Interactive Continuation / Branching Footer */}
+        {/* Continuation / branching */}
         {tailChapter && (
-          <section className="no-print mt-14 border-t border-white/[0.1] pt-10">
-            <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <section className="no-print mt-14 border-t border-[rgba(239,233,222,0.1)] pt-10">
+            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Continue the Story
+                <p className="font-mono text-xs tabular-nums text-[#d99a3e]">
+                  Chapter {String(tailChapter.chapterNumber + 1).padStart(2, "0")}
                 </p>
-                <h3 className="mt-1 font-serif text-2xl text-stone-50">
-                  Where does Chapter {tailChapter.chapterNumber + 1} lead?
+                <h3 className="mt-1 font-serif text-2xl text-[#efe9de]">
+                  Continue the story
                 </h3>
               </div>
 
               <select
                 value={toneShift}
                 onChange={(e) => setToneShift(e.target.value as StoryTone | "")}
-                className="w-fit rounded-xl border border-white/10 bg-[#08070d] px-3 py-1.5 text-xs text-stone-300 focus:border-amber-400/45 focus:outline-none"
+                className="h-9 w-fit rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#161513] px-3 text-xs text-[#efe9de] focus:border-[#d99a3e] focus:outline-none"
               >
                 <option value="">Keep tone ({story.tone})</option>
                 {TONES.map((t) => (
@@ -400,50 +382,46 @@ export function ReaderClient({ initialStory }: { initialStory: StoryDocument }) 
             </div>
 
             {isSample && (
-              <div className="mb-4 rounded-2xl border border-violet-400/25 bg-violet-500/10 px-4 py-3 text-xs text-violet-100">
-                This is a curated showcase story. Click any choice or{" "}
+              <p className="mb-4 rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#161513] px-4 py-2.5 text-xs text-[#aaa398]">
+                This sample story is read-only. Select a path or{" "}
                 <button
                   onClick={() => setRemixOpen(true)}
-                  className="font-semibold underline hover:text-amber-200"
+                  className="text-[#d99a3e] underline underline-offset-2 hover:text-[#e3aa52]"
                 >
-                  Remix it
+                  remix it
                 </button>{" "}
-                to branch your own editable edition!
-              </div>
+                to create an editable branch.
+              </p>
             )}
 
-            {/* Choice Cards */}
-            <div className="grid gap-3">
-              {tailChapter.choices.map((choice) => (
-                <motion.button
+            <div className="space-y-2.5">
+              {tailChapter.choices.map((choice, idx) => (
+                <button
                   key={choice.id}
                   disabled={branching}
-                  whileHover={{ x: 4 }}
-                  whileTap={{ scale: 0.99 }}
                   onClick={() => handleContinue({ choice })}
-                  className="group flex w-full items-start justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left transition hover:border-amber-400/40 hover:bg-amber-400/[0.06] disabled:opacity-60"
+                  className="group flex w-full items-start gap-4 rounded-xl border border-[rgba(239,233,222,0.08)] bg-[#161513] p-4 text-left transition-colors hover:border-[#d99a3e] hover:bg-[#262421] disabled:opacity-60"
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-stone-100 group-hover:text-amber-200">
+                  <span className="pt-0.5 font-mono text-xs tabular-nums text-[#d99a3e]">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="text-sm font-medium text-[#efe9de]">
                         {choice.label}
                       </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize ${MOOD_STYLES[choice.mood]}`}
-                      >
+                      <span className="font-mono text-[11px] capitalize text-[#8a847a]">
                         {choice.mood}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-stone-400">
+                    <p className="mt-1 text-xs leading-relaxed text-[#aaa398]">
                       {choice.description}
                     </p>
                   </div>
-                  <GitBranch className="mt-1 h-4 w-4 shrink-0 text-stone-500 transition group-hover:text-amber-300" />
-                </motion.button>
+                </button>
               ))}
             </div>
 
-            {/* Custom Plot Direction */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -456,38 +434,28 @@ export function ReaderClient({ initialStory }: { initialStory: StoryDocument }) 
                 value={customDirection}
                 onChange={(e) => setCustomDirection(e.target.value)}
                 disabled={branching}
-                placeholder="Or write your own twist for the next chapter..."
-                className="flex-1 rounded-2xl border border-white/10 bg-[#08070d]/90 px-4 py-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-amber-400/45 focus:outline-none"
+                placeholder="Write a custom direction for the next chapter"
+                className="h-10 flex-1 rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#161513] px-3.5 text-sm text-[#efe9de] placeholder:text-[#8a847a] focus:border-[#d99a3e] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={branching || !customDirection.trim()}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-violet-500 px-5 py-3 text-xs font-semibold text-stone-950 transition hover:brightness-110 disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#d99a3e] px-5 text-sm font-medium text-[#161513] transition-colors hover:bg-[#e3aa52] disabled:opacity-50"
               >
-                {branching ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Writing...
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    Branch Custom
-                  </>
-                )}
+                {branching && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                {branching ? "Drafting" : "Branch"}
               </button>
             </form>
           </section>
         )}
       </article>
 
-      {/* Bottom quick link */}
       <div className="no-print mt-8 flex justify-center">
         <Link
           href="/studio"
-          className="text-xs text-stone-400 transition hover:text-amber-300"
+          className="text-xs text-[#8a847a] transition-colors hover:text-[#efe9de]"
         >
-          ← Start another story in the Studio
+          Back to studio
         </Link>
       </div>
 

@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
-import { AmbientBackground } from "@/components/AmbientBackground";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { getCapabilities } from "@/lib/env";
@@ -17,6 +16,7 @@ import {
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
   variable: "--font-plus-jakarta-sans",
   display: "swap",
 });
@@ -24,13 +24,14 @@ const plusJakarta = Plus_Jakarta_Sans({
 const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
   weight: ["400"],
-  style: ["normal", "italic"],
+  style: ["normal"],
   variable: "--font-instrument-serif",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
+  weight: ["400", "500"],
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
@@ -119,7 +120,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07060b",
+  themeColor: "#161513",
   width: "device-width",
   initialScale: 1,
 };
@@ -137,15 +138,12 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="antialiased selection:bg-amber-500/30 selection:text-amber-50">
+      <body className="antialiased bg-[#161513] text-[#efe9de]">
         <Providers>
-          <AmbientBackground />
-          <div className="relative z-10 flex min-h-screen flex-col">
+          <div className="flex min-h-screen flex-col">
             <Suspense
               fallback={
-                <header className="no-print sticky top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4">
-                  <div className="glass-panel mx-auto h-14 max-w-7xl rounded-2xl" />
-                </header>
+                <header className="no-print sticky top-0 z-50 h-14 border-b border-[rgba(239,233,222,0.08)] bg-[#12110f]" />
               }
             >
               <Navbar capabilities={capabilities} />

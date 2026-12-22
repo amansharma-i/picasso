@@ -1,25 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import {
-  Activity,
-  BookOpen,
-  Database,
-  Download,
-  GitBranch,
-  HardDrive,
-  Loader2,
-  ShieldCheck,
-  Shuffle,
-  Sparkles,
-  Zap,
-} from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { AnalyticsSummary, SystemCapabilities } from "@/lib/types";
-import { SpotlightCard } from "@/components/SpotlightCard";
 import { formatRelativeDate } from "@/lib/utils";
 
-export function AnalyticsClient({ initialCapabilities }: { initialCapabilities: SystemCapabilities }) {
+export function AnalyticsClient({
+  initialCapabilities,
+}: {
+  initialCapabilities: SystemCapabilities;
+}) {
   const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [capabilities, setCapabilities] = useState<SystemCapabilities>(initialCapabilities);
   const [health, setHealth] = useState<Record<string, string> | null>(null);
@@ -41,208 +31,236 @@ export function AnalyticsClient({ initialCapabilities }: { initialCapabilities: 
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-amber-300" />
+        <Loader2 className="h-5 w-5 animate-spin text-[#8a847a]" strokeWidth={1.5} />
       </div>
     );
   }
 
-  const maxDaily = Math.max(1, ...(analytics?.dailyActivity.map((d) => d.count) || [1]));
+  const daily = analytics?.dailyActivity || [];
+  const maxDaily = Math.max(1, ...daily.map((d) => d.count));
+  const todayKey = daily[daily.length - 1]?.date;
   const maxGenre = Math.max(1, ...(analytics?.genreBreakdown.map((g) => g.count) || [1]));
 
-  const kpis = [
-    { label: "Stories Forged", value: analytics?.totals.storiesCreated ?? 0, icon: BookOpen, color: "text-amber-300" },
-    { label: "Branches Explored", value: analytics?.totals.branchesExplored ?? 0, icon: GitBranch, color: "text-violet-300" },
-    { label: "Remixes Crafted", value: analytics?.totals.remixesMade ?? 0, icon: Shuffle, color: "text-cyan-300" },
-    { label: "Cache Hits (SQLite)", value: analytics?.totals.cacheHits ?? 0, icon: Zap, color: "text-emerald-300" },
-    { label: "Exports Completed", value: analytics?.totals.exportsCompleted ?? 0, icon: Download, color: "text-pink-300" },
-    { label: "Drafts Saved", value: analytics?.totals.draftsSaved ?? 0, icon: HardDrive, color: "text-orange-300" },
+  const stats = [
+    { label: "Stories created", value: analytics?.totals.storiesCreated ?? 0 },
+    { label: "Branches explored", value: analytics?.totals.branchesExplored ?? 0 },
+    { label: "Remixes created", value: analytics?.totals.remixesMade ?? 0 },
+    { label: "Cache hits", value: analytics?.totals.cacheHits ?? 0 },
+    { label: "Exports", value: analytics?.totals.exportsCompleted ?? 0 },
+    { label: "Saved drafts", value: analytics?.totals.draftsSaved ?? 0 },
+  ];
+
+  const services = [
+    {
+      name: "SQLite (WAL)",
+      status: health?.sqlite || "connected",
+      ok: true,
+      detail: `${analytics?.sqliteStats.walMode ? "WAL" : "Standard"} · ${analytics?.sqliteStats.sizeKb ?? 0} KB`,
+    },
+    {
+      name: "AI engine",
+      status: health?.gemini || (capabilities.geminiConfigured ? "ready" : "preview-mode"),
+      ok: capabilities.geminiConfigured,
+      detail: capabilities.geminiConfigured ? capabilities.geminiModel : "GEMINI_API_KEY not set",
+    },
+    {
+      name: "Google OAuth",
+      status:
+        health?.googleAuth || (capabilities.googleAuthConfigured ? "configured" : "setup-pending"),
+      ok: capabilities.googleAuthConfigured,
+      detail: capabilities.googleAuthConfigured ? "PKCE + state active" : "Keys not set",
+    },
+    {
+      name: "reCAPTCHA v3",
+      status:
+        health?.recaptcha || (capabilities.recaptchaConfigured ? "active" : "setup-pending"),
+      ok: capabilities.recaptchaConfigured,
+      detail: capabilities.recaptchaConfigured ? "Login & register active" : "Keys not set",
+    },
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300/90">
-          SQLite Telemetry
-        </p>
-        <h1 className="mt-1.5 font-serif text-4xl text-stone-50 sm:text-5xl">
-          Studio Insights &amp; System Health
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
+      <div className="mb-8 border-b border-[rgba(239,233,222,0.08)] pb-6">
+        <p className="font-mono text-xs text-[#8a847a]">Telemetry</p>
+        <h1 className="mt-1 font-serif text-4xl tracking-[-0.015em] text-[#efe9de]">
+          Insights
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-stone-400">
-          Live diagnostics across SQLite (WAL mode — users, stories, drafts, cache &amp;
-          rate limits), Google Gemini AI, Auth.js, and reCAPTCHA v3.
-        </p>
       </div>
 
-      {/* Infrastructure Status Cards */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <SpotlightCard className="p-5">
-          <div className="flex items-center gap-2.5 text-xs font-semibold text-stone-300">
-            <Database className="h-4 w-4 text-violet-400" />
-            SQLite Database (Primary)
+      {/* Compact stat row — numbers only, no decorative icons */}
+      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        {stats.map((s) => (
+          <div key={s.label} className="surface-card rounded-xl p-5">
+            <p className="text-xs text-[#8a847a]">{s.label}</p>
+            <p className="mt-2 font-sans text-[28px] font-medium leading-none tabular-nums text-[#efe9de]">
+              {s.value.toLocaleString()}
+            </p>
           </div>
-          <p className="mt-2 font-mono text-sm text-emerald-300">
-            {health?.sqlite || "connected"}
-          </p>
-          <p className="mt-1 text-[11px] text-stone-500">
-            {analytics?.sqliteStats.walMode ? "WAL Mode" : "Standard"} · {analytics?.sqliteStats.sizeKb ?? 0} KB
-          </p>
-        </SpotlightCard>
-
-        <SpotlightCard className="p-5">
-          <div className="flex items-center gap-2.5 text-xs font-semibold text-stone-300">
-            <Sparkles className="h-4 w-4 text-amber-300" />
-            AI Story Engine
-          </div>
-          <p className="mt-2 font-mono text-sm text-stone-100">
-            {health?.gemini || (capabilities.geminiConfigured ? "ready" : "preview-mode")}
-          </p>
-          <p className="mt-1 text-[11px] text-stone-500">
-            {capabilities.geminiConfigured ? capabilities.geminiModel : "Add GEMINI_API_KEY for live Gemini"}
-          </p>
-        </SpotlightCard>
-
-        <SpotlightCard className="p-5">
-          <div className="flex items-center gap-2.5 text-xs font-semibold text-stone-300">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            Auth &amp; reCAPTCHA v3
-          </div>
-          <p className="mt-2 font-mono text-sm text-stone-100">
-            {health?.googleAuth || (capabilities.googleAuthConfigured ? "configured" : "setup-pending")}
-          </p>
-          <p className="mt-1 text-[11px] text-stone-500">
-            reCAPTCHA v3: {health?.recaptcha || (capabilities.recaptchaConfigured ? "active" : "setup-pending")}
-          </p>
-        </SpotlightCard>
-      </div>
-
-      {/* KPI Strip */}
-      <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-        {kpis.map(({ label, value, icon: Icon, color }, idx) => (
-          <motion.div
-            key={label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.04 }}
-          >
-            <SpotlightCard className="p-4">
-              <Icon className={`h-4 w-4 ${color}`} />
-              <p className="mt-3 font-serif text-3xl text-stone-50">{value}</p>
-              <p className="mt-1 text-[11px] text-stone-400">{label}</p>
-            </SpotlightCard>
-          </motion.div>
         ))}
       </div>
 
-      {/* Charts */}
-      <div className="mb-8 grid gap-6 lg:grid-cols-2">
-        <SpotlightCard className="p-6">
-          <h2 className="mb-1 flex items-center gap-2 font-serif text-2xl text-stone-100">
-            <Activity className="h-5 w-5 text-amber-300" />
-            7-Day Creative Pulse
-          </h2>
-          <p className="mb-6 text-xs text-stone-400">Events recorded inside SQLite analytics</p>
-
-          <div className="flex h-44 items-end gap-2.5">
-            {(analytics?.dailyActivity || []).map((day) => {
-              const pct = Math.max(8, Math.round((day.count / maxDaily) * 100));
-              return (
-                <div key={day.date} className="flex flex-1 flex-col items-center gap-2">
-                  <span className="font-mono text-[10px] text-stone-400">{day.count}</span>
-                  <div className="flex h-28 w-full items-end rounded-xl bg-white/[0.04] p-1">
-                    <motion.div
-                      initial={{ height: 0 }}
-                      animate={{ height: `${pct}%` }}
-                      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                      className="w-full rounded-lg bg-gradient-to-t from-violet-500/80 to-amber-400"
-                    />
-                  </div>
-                  <span className="font-mono text-[10px] text-stone-500">{day.date.slice(5)}</span>
-                </div>
-              );
-            })}
+      {/* Asymmetric main row: dominant 7-day chart + narrow ranked list */}
+      <div className="mb-6 grid gap-6 lg:grid-cols-[1.9fr_1fr]">
+        <section className="surface-card rounded-xl p-6">
+          <div className="mb-6 flex items-baseline justify-between gap-4">
+            <div>
+              <h2 className="text-sm font-medium text-[#efe9de]">Activity, last 7 days</h2>
+              <p className="mt-0.5 text-xs text-[#8a847a]">Events recorded in SQLite</p>
+            </div>
+            <span className="font-mono text-xs tabular-nums text-[#8a847a]">
+              Peak {maxDaily}
+            </span>
           </div>
-        </SpotlightCard>
 
-        <SpotlightCard className="p-6">
-          <h2 className="mb-1 font-serif text-2xl text-stone-100">Genre Distribution</h2>
-          <p className="mb-6 text-xs text-stone-400">Your most explored literary worlds</p>
+          <div className="relative h-64">
+            {/* Horizontal muted grid lines */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 bottom-7 flex flex-col justify-between">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-px w-full bg-[rgba(239,233,222,0.06)]" />
+              ))}
+            </div>
+
+            <div className="relative flex h-full items-end gap-3">
+              {daily.map((day) => {
+                const pct = day.count === 0 ? 2 : Math.max(8, Math.round((day.count / maxDaily) * 100));
+                const isToday = day.date === todayKey;
+                return (
+                  <div key={day.date} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                    <span className="font-mono text-[11px] tabular-nums text-[#8a847a]">
+                      {day.count}
+                    </span>
+                    <div className="flex w-full flex-1 items-end">
+                      <div
+                        style={{ height: `${pct}%` }}
+                        className={`w-full rounded-t-[4px] transition-colors ${
+                          isToday ? "bg-[#d99a3e]" : "bg-[#3a3631]"
+                        }`}
+                      />
+                    </div>
+                    <span className="font-mono text-[11px] tabular-nums text-[#8a847a]">
+                      {day.date.slice(5)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section className="surface-card rounded-xl p-6">
+          <h2 className="text-sm font-medium text-[#efe9de]">Top genres</h2>
+          <p className="mt-0.5 mb-5 text-xs text-[#8a847a]">Stories and remixes</p>
 
           {analytics && analytics.genreBreakdown.length > 0 ? (
-            <div className="space-y-3.5">
-              {analytics.genreBreakdown.map((item) => (
+            <div className="space-y-4">
+              {analytics.genreBreakdown.map((item, idx) => (
                 <div key={item.genre}>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <span className="text-stone-200">{item.genre}</span>
-                    <span className="font-mono text-amber-300">{item.count}</span>
+                  <div className="mb-1.5 flex items-baseline justify-between text-xs">
+                    <span className="text-[#efe9de]">{item.genre}</span>
+                    <span className="font-mono tabular-nums text-[#8a847a]">
+                      {item.count}
+                    </span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${Math.round((item.count / maxGenre) * 100)}%` }}
-                      transition={{ duration: 0.7 }}
-                      className="h-full rounded-full bg-gradient-to-r from-amber-400 to-violet-400"
+                  <div className="h-1.5 overflow-hidden rounded-sm bg-[#262421]">
+                    <div
+                      style={{ width: `${Math.round((item.count / maxGenre) * 100)}%` }}
+                      className={`h-full rounded-sm ${
+                        idx === 0 ? "bg-[#d99a3e]" : "bg-[#5c564e]"
+                      }`}
                     />
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="flex h-36 items-center justify-center text-xs text-stone-500">
-              Generate a story in the Studio to see your genre signature!
-            </div>
+            <p className="py-10 text-xs text-[#8a847a]">
+              Create a story in the Studio to see genre distribution.
+            </p>
           )}
-        </SpotlightCard>
+        </section>
       </div>
 
-      {/* SQLite Tables & Event Log */}
-      <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-        <SpotlightCard className="p-6">
-          <h2 className="font-serif text-2xl text-stone-100">SQLite Table Counts</h2>
-          <p className="mb-4 font-mono text-[11px] text-stone-500">
-            {analytics?.sqliteStats.dbPath || "data/picasso-local.db"}
-          </p>
-          <div className="space-y-2.5 text-xs">
-            {Object.entries(analytics?.sqliteStats.tableCounts || {}).map(([table, count]) => (
-              <div
-                key={table}
-                className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5"
-              >
-                <span className="font-mono text-stone-300">{table}</span>
-                <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 font-mono text-violet-200">
-                  {count} rows
-                </span>
-              </div>
-            ))}
-          </div>
-        </SpotlightCard>
+      {/* System health table + SQLite counts + Activity log */}
+      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+        <div className="space-y-6">
+          <section className="surface-card overflow-hidden rounded-xl">
+            <div className="border-b border-[rgba(239,233,222,0.08)] px-6 py-4">
+              <h2 className="text-sm font-medium text-[#efe9de]">Services</h2>
+            </div>
+            <div className="divide-y divide-[rgba(239,233,222,0.06)]">
+              {services.map((svc) => (
+                <div
+                  key={svc.name}
+                  className="flex items-center justify-between gap-4 px-6 py-3 text-xs"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        svc.ok ? "bg-[#4cc38a]" : "bg-[#8a847a]"
+                      }`}
+                    />
+                    <span className="text-[#efe9de]">{svc.name}</span>
+                  </div>
+                  <div className="flex items-center gap-4 text-right font-mono text-[11px] tabular-nums">
+                    <span className="hidden text-[#8a847a] sm:inline">{svc.detail}</span>
+                    <span className={svc.ok ? "text-[#efe9de]" : "text-[#8a847a]"}>
+                      {svc.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
 
-        <SpotlightCard className="p-6">
-          <h2 className="mb-4 font-serif text-2xl text-stone-100">Recent Activity Stream</h2>
+          <section className="surface-card overflow-hidden rounded-xl">
+            <div className="flex items-baseline justify-between border-b border-[rgba(239,233,222,0.08)] px-6 py-4">
+              <h2 className="text-sm font-medium text-[#efe9de]">SQLite tables</h2>
+              <span className="font-mono text-[11px] text-[#8a847a]">
+                {analytics?.sqliteStats.dbPath || "data/picasso-local.db"}
+              </span>
+            </div>
+            <div className="divide-y divide-[rgba(239,233,222,0.06)]">
+              {Object.entries(analytics?.sqliteStats.tableCounts || {}).map(([table, count]) => (
+                <div
+                  key={table}
+                  className="flex items-center justify-between px-6 py-2.5 font-mono text-xs tabular-nums"
+                >
+                  <span className="text-[#aaa398]">{table}</span>
+                  <span className="text-[#efe9de]">{count.toLocaleString()}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <section className="surface-card overflow-hidden rounded-xl">
+          <div className="border-b border-[rgba(239,233,222,0.08)] px-6 py-4">
+            <h2 className="text-sm font-medium text-[#efe9de]">Recent events</h2>
+          </div>
           {analytics && analytics.recentEvents.length > 0 ? (
-            <div className="space-y-2">
-              {analytics.recentEvents.slice(0, 8).map((ev) => (
+            <div className="divide-y divide-[rgba(239,233,222,0.06)]">
+              {analytics.recentEvents.slice(0, 12).map((ev) => (
                 <div
                   key={ev.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-4 px-6 py-3 text-xs"
                 >
-                  <div className="min-w-0">
-                    <span className="font-mono font-medium text-amber-300">{ev.eventType}</span>
+                  <div className="min-w-0 truncate">
+                    <span className="font-mono text-[#d99a3e]">{ev.eventType}</span>
                     {typeof ev.metadata?.title === "string" && (
-                      <span className="ml-2 truncate text-stone-300">
-                        — {ev.metadata.title}
-                      </span>
+                      <span className="ml-2 text-[#aaa398]">{ev.metadata.title}</span>
                     )}
                   </div>
-                  <span className="shrink-0 text-[11px] text-stone-500">
+                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-[#8a847a]">
                     {formatRelativeDate(ev.createdAt)}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-stone-500">No events logged yet.</p>
+            <p className="px-6 py-10 text-xs text-[#8a847a]">No events recorded yet.</p>
           )}
-        </SpotlightCard>
+        </section>
       </div>
     </div>
   );

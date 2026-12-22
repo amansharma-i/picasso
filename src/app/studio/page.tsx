@@ -26,7 +26,7 @@ export default function StudioPage() {
     <Suspense
       fallback={
         <div className="flex min-h-[60vh] items-center justify-center">
-          <Loader2 className="h-7 w-7 animate-spin text-amber-300" />
+          <Loader2 className="h-5 w-5 animate-spin text-[#8a847a]" strokeWidth={1.5} />
         </div>
       }
     >

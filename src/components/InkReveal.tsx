@@ -10,8 +10,7 @@ interface InkRevealProps {
 }
 
 /**
- * Splits prose into paragraphs and softly reveals them when freshly generated.
- * Falls back instantly to crisp static text for previously saved chapters.
+ * Progressively reveals newly generated paragraphs with a quiet fade and rise.
  */
 export function InkReveal({ text, animate = false, onComplete }: InkRevealProps) {
   const paragraphs = useMemo(
@@ -41,20 +40,20 @@ export function InkReveal({ text, animate = false, onComplete }: InkRevealProps)
       }
       current += 1;
       setRevealedCount(current);
-    }, 340);
+    }, 300);
     return () => clearInterval(interval);
   }, [animate, paragraphs.length, text]);
 
   const visibleCount = animate ? Math.min(revealedCount, paragraphs.length) : paragraphs.length;
 
   return (
-    <div className="prose-picasso font-serif text-[1.16rem] sm:text-[1.28rem]">
+    <div className="prose-picasso font-serif text-[1.22rem] sm:text-[1.32rem]">
       {paragraphs.slice(0, visibleCount).map((paragraph, idx) => (
         <motion.p
           key={`${idx}-${paragraph.slice(0, 18)}`}
-          initial={animate ? { opacity: 0, y: 12, filter: "blur(4px)" } : false}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          initial={animate ? { opacity: 0, y: 8 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
         >
           {paragraph}
         </motion.p>

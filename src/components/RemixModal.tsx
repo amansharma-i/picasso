@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, Shuffle, Sparkles, X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { GENRES, POVS, TONES } from "@/lib/validation";
 import type { StoryDocument, StoryGenre, StoryPOV, StoryTone } from "@/lib/types";
 import { useToast } from "@/components/Toast";
@@ -14,6 +14,9 @@ interface RemixModalProps {
   onClose: () => void;
 }
 
+const FIELD_CLASS =
+  "w-full rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#161513] px-3 py-2 text-sm text-[#efe9de] placeholder:text-[#8a847a] focus:border-[#d99a3e] focus:outline-none";
+
 export function RemixModal({ story, open, onClose }: RemixModalProps) {
   const router = useRouter();
   const { pushToast } = useToast();
@@ -22,7 +25,7 @@ export function RemixModal({ story, open, onClose }: RemixModalProps) {
   const [tone, setTone] = useState<StoryTone>(story?.tone || "Poetic");
   const [pov, setPov] = useState<StoryPOV>(story?.config.pov || "Third Person Limited");
   const [twistSeed, setTwistSeed] = useState(story?.config.twistSeed || "");
-  const [titleHint, setTitleHint] = useState(story ? `${story.title} — Alternate Cut` : "");
+  const [titleHint, setTitleHint] = useState(story ? `${story.title} — Alternate` : "");
   const [loading, setLoading] = useState(false);
 
   const handleRemix = async (e: React.FormEvent) => {
@@ -44,13 +47,13 @@ export function RemixModal({ story, open, onClose }: RemixModalProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to remix story.");
+        throw new Error(data.error || "Failed to remix story");
       }
 
       pushToast({
         kind: "success",
-        title: "Remix forged!",
-        description: `"${data.story.title}" is now in your library.`,
+        title: "Remix created",
+        description: data.story.title,
       });
       onClose();
       router.push(`/story/${data.story.id}?fresh=1`);
@@ -58,7 +61,7 @@ export function RemixModal({ story, open, onClose }: RemixModalProps) {
       pushToast({
         kind: "error",
         title: "Remix failed",
-        description: err instanceof Error ? err.message : "Something went wrong.",
+        description: err instanceof Error ? err.message : "Try again.",
       });
     } finally {
       setLoading(false);
@@ -72,55 +75,49 @@ export function RemixModal({ story, open, onClose }: RemixModalProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
           onClick={onClose}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 18 }}
-            transition={{ type: "spring", stiffness: 320, damping: 28 }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="glass-panel w-full max-w-lg rounded-3xl p-6 shadow-2xl sm:p-7"
+            className="surface-card w-full max-w-md rounded-2xl p-6 shadow-[0_16px_48px_rgba(0,0,0,0.55)]"
           >
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
-                <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-violet-300">
-                  <Shuffle className="h-3.5 w-3.5" />
-                  Story Remix
-                </div>
-                <h2 className="font-serif text-2xl text-stone-50">
-                  Reimagine &ldquo;{story.title}&rdquo;
-                </h2>
+                <p className="font-mono text-xs text-[#8a847a]">Story remix</p>
+                <h2 className="mt-1 font-serif text-2xl text-[#efe9de]">{story.title}</h2>
               </div>
               <button
                 onClick={onClose}
-                className="rounded-xl p-1.5 text-stone-400 transition hover:bg-white/10 hover:text-stone-100"
+                className="rounded-md p-1.5 text-[#8a847a] transition-colors hover:bg-[#262421] hover:text-[#efe9de]"
                 aria-label="Close remix modal"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
 
             <form onSubmit={handleRemix} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-stone-300">
-                  New Title Inspiration
-                </label>
+                <label className="mb-1.5 block text-xs text-[#aaa398]">Title</label>
                 <input
                   value={titleHint}
                   onChange={(e) => setTitleHint(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#08070d] px-3.5 py-2.5 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
+                  className={FIELD_CLASS}
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-stone-300">Genre</label>
+                  <label className="mb-1.5 block text-xs text-[#aaa398]">Genre</label>
                   <select
                     value={genre}
                     onChange={(e) => setGenre(e.target.value as StoryGenre)}
-                    className="w-full rounded-xl border border-white/10 bg-[#08070d] px-3 py-2.5 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
+                    className={FIELD_CLASS}
                   >
                     {GENRES.map((g) => (
                       <option key={g} value={g}>{g}</option>
@@ -128,11 +125,11 @@ export function RemixModal({ story, open, onClose }: RemixModalProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-stone-300">Tone</label>
+                  <label className="mb-1.5 block text-xs text-[#aaa398]">Tone</label>
                   <select
                     value={tone}
                     onChange={(e) => setTone(e.target.value as StoryTone)}
-                    className="w-full rounded-xl border border-white/10 bg-[#08070d] px-3 py-2.5 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
+                    className={FIELD_CLASS}
                   >
                     {TONES.map((t) => (
                       <option key={t} value={t}>{t}</option>
@@ -142,13 +139,11 @@ export function RemixModal({ story, open, onClose }: RemixModalProps) {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-stone-300">
-                  Point of View
-                </label>
+                <label className="mb-1.5 block text-xs text-[#aaa398]">Point of view</label>
                 <select
                   value={pov}
                   onChange={(e) => setPov(e.target.value as StoryPOV)}
-                  className="w-full rounded-xl border border-white/10 bg-[#08070d] px-3 py-2.5 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
+                  className={FIELD_CLASS}
                 >
                   {POVS.map((p) => (
                     <option key={p} value={p}>{p}</option>
@@ -157,42 +152,33 @@ export function RemixModal({ story, open, onClose }: RemixModalProps) {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-stone-300">
-                  New Plot Twist Seed
+                <label className="mb-1.5 block text-xs text-[#aaa398]">
+                  Plot twist seed
                 </label>
                 <textarea
                   rows={2}
                   value={twistSeed}
                   onChange={(e) => setTwistSeed(e.target.value)}
-                  placeholder="What unexpected shift flips the premise?"
-                  className="w-full resize-none rounded-xl border border-white/10 bg-[#08070d] px-3.5 py-2.5 text-sm text-stone-100 placeholder:text-stone-600 focus:border-amber-400/45 focus:outline-none"
+                  placeholder="Optional shift to change the arc"
+                  className={`${FIELD_CLASS} resize-none`}
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl border border-white/10 px-4 py-2.5 text-xs font-medium text-stone-300 transition hover:bg-white/5"
+                  className="inline-flex h-9 items-center rounded-lg border border-[rgba(239,233,222,0.12)] px-4 text-xs font-medium text-[#aaa398] transition-colors hover:bg-[#262421] hover:text-[#efe9de]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-violet-500 px-5 py-2.5 text-xs font-semibold text-stone-950 transition hover:brightness-110 disabled:opacity-60"
+                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#d99a3e] px-4 text-xs font-medium text-[#161513] transition-colors hover:bg-[#e3aa52] disabled:opacity-60"
                 >
-                  {loading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Remixing...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4" />
-                      Forge Remix
-                    </>
-                  )}
+                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />}
+                  {loading ? "Remixing" : "Create remix"}
                 </button>
               </div>
             </form>

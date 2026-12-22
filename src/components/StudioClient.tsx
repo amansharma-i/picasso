@@ -7,16 +7,11 @@ import {
   BookMarked,
   Clock,
   Dice5,
-  Feather,
-  Globe2,
   Loader2,
   Plus,
   Save,
-  Sparkles,
   Trash2,
   UserPlus,
-  Users,
-  Wand2,
 } from "lucide-react";
 import { GENRES, LENGTHS, PACINGS, POVS, TONES } from "@/lib/validation";
 import type {
@@ -29,7 +24,6 @@ import type {
   StoryTone,
   SystemCapabilities,
 } from "@/lib/types";
-import { SpotlightCard } from "@/components/SpotlightCard";
 import { useToast } from "@/components/Toast";
 import { formatRelativeDate, generateId } from "@/lib/utils";
 
@@ -89,18 +83,20 @@ const RANDOM_SPARKS = [
 ];
 
 const GENERATION_STAGES = [
-  "Weaving world rules & atmosphere...",
-  "Shaping character voices & tension...",
-  "Composing Chapter One in ink...",
-  "Forging three branching destinies...",
+  "Setting world rules and atmosphere",
+  "Shaping character voices",
+  "Drafting Chapter 1",
+  "Preparing three branching paths",
 ];
+
+const INPUT_CLASS =
+  "w-full rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#161513] px-3.5 py-2.5 text-sm text-[#efe9de] placeholder:text-[#8a847a] focus:border-[#d99a3e] focus:outline-none";
 
 export function StudioClient({ capabilities }: { capabilities: SystemCapabilities }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { pushToast } = useToast();
 
-  // Studio State
   const [titleHint, setTitleHint] = useState("");
   const [premise, setPremise] = useState(searchParams.get("premise") || "");
   const [genre, setGenre] = useState<StoryGenre>(() => {
@@ -111,7 +107,9 @@ export function StudioClient({ capabilities }: { capabilities: SystemCapabilitie
     const t = searchParams.get("tone");
     return TONES.includes(t as StoryTone) ? (t as StoryTone) : "Poetic";
   });
-  const [voiceStyle, setVoiceStyle] = useState("Evocative sensory imagery, sharp dialogue, emotional restraint");
+  const [voiceStyle, setVoiceStyle] = useState(
+    "Evocative sensory imagery, sharp dialogue, emotional restraint"
+  );
   const [pov, setPov] = useState<StoryPOV>("Third Person Limited");
   const [pacing, setPacing] = useState<StoryPacing>("Balanced");
   const [length, setLength] = useState<StoryLength>("Medium");
@@ -136,16 +134,13 @@ export function StudioClient({ capabilities }: { capabilities: SystemCapabilitie
   const [atmosphere, setAtmosphere] = useState("");
   const [rulesOrLore, setRulesOrLore] = useState("");
 
-  // Active tab inside composer
   const [activeTab, setActiveTab] = useState<"core" | "characters" | "world">("core");
 
-  // Drafts (SQLite)
   const [drafts, setDrafts] = useState<DraftSnapshot[]>([]);
   const [activeDraftId, setActiveDraftId] = useState<string | undefined>(undefined);
   const [savingDraft, setSavingDraft] = useState(false);
   const [showDrafts, setShowDrafts] = useState(false);
 
-  // Generation state
   const [generating, setGenerating] = useState(false);
   const [stageIdx, setStageIdx] = useState(0);
 
@@ -187,8 +182,8 @@ export function StudioClient({ capabilities }: { capabilities: SystemCapabilitie
     ]);
     pushToast({
       kind: "info",
-      title: "Fresh spark loaded!",
-      description: `Switched to a ${pick.tone.toLowerCase()} ${pick.genre.toLowerCase()} premise.`,
+      title: "Sample premise loaded",
+      description: `${pick.tone} ${pick.genre}`,
     });
   };
 
@@ -240,18 +235,18 @@ export function StudioClient({ capabilities }: { capabilities: SystemCapabilitie
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: activeDraftId,
-          title: titleHint.trim() || premise.slice(0, 42) || `${genre} Draft`,
+          title: titleHint.trim() || premise.slice(0, 42) || `${genre} draft`,
           payload,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to save draft.");
+      if (!res.ok) throw new Error(data.error || "Failed to save draft");
       setActiveDraftId(data.draft.id);
       setDrafts((prev) => [data.draft, ...prev.filter((d) => d.id !== data.draft.id)]);
       pushToast({
         kind: "success",
-        title: "Draft saved to SQLite",
-        description: "Snapshot stored locally for instant recovery.",
+        title: "Draft saved",
+        description: "Stored locally in SQLite.",
       });
     } catch (err) {
       pushToast({
@@ -302,8 +297,8 @@ export function StudioClient({ capabilities }: { capabilities: SystemCapabilitie
     if (premise.trim().length < 10) {
       pushToast({
         kind: "error",
-        title: "Give Picasso a spark",
-        description: "Write at least 10 characters for your story premise.",
+        title: "Premise too short",
+        description: "Write at least 10 characters to start Chapter 1.",
       });
       return;
     }
@@ -344,13 +339,13 @@ export function StudioClient({ capabilities }: { capabilities: SystemCapabilitie
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to generate story.");
+        throw new Error(data.error || "Failed to generate story");
       }
 
       pushToast({
         kind: "success",
-        title: data.cacheHit ? "Served instantly from SQLite cache!" : "Story forged!",
-        description: `"${data.story.title}" is ready to read and branch.`,
+        title: data.cacheHit ? "Loaded from cache" : "Chapter 1 ready",
+        description: data.story.title,
       });
 
       router.push(`/story/${data.story.id}?fresh=1`);
@@ -365,150 +360,144 @@ export function StudioClient({ capabilities }: { capabilities: SystemCapabilitie
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
       {/* Header */}
-      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="mb-8 flex flex-col gap-4 border-b border-[rgba(239,233,222,0.08)] pb-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300/90">
-            Narrative Composer
-          </p>
-          <h1 className="mt-1.5 font-serif text-4xl text-stone-50 sm:text-5xl">
-            Story Studio
+          <p className="font-mono text-xs text-[#8a847a]">Composer</p>
+          <h1 className="mt-1 font-serif text-4xl tracking-[-0.015em] text-[#efe9de]">
+            Story studio
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-stone-400">
-            Blend your premise, voice, cast, and world rules. Every chapter emerges with
-            three branching paths ready to explore.
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={applyRandomSpark}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-stone-200 transition hover:border-amber-400/35 hover:text-amber-200"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#1c1a18] px-3 text-xs font-medium text-[#efe9de] transition-colors hover:bg-[#262421]"
           >
-            <Dice5 className="h-4 w-4 text-amber-300" />
-            Inspire Me
+            <Dice5 className="h-4 w-4 text-[#8a847a]" strokeWidth={1.5} />
+            Random premise
           </button>
           <button
             type="button"
             onClick={saveDraftSnapshot}
             disabled={savingDraft}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-stone-200 transition hover:border-violet-400/35 hover:text-violet-200 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#1c1a18] px-3 text-xs font-medium text-[#efe9de] transition-colors hover:bg-[#262421] disabled:opacity-50"
           >
-            {savingDraft ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4 text-violet-300" />}
-            Save Draft
+            {savingDraft ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#8a847a]" strokeWidth={1.5} />
+            ) : (
+              <Save className="h-4 w-4 text-[#8a847a]" strokeWidth={1.5} />
+            )}
+            Save draft
           </button>
           <button
             type="button"
             onClick={() => setShowDrafts((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-stone-200 transition hover:bg-white/[0.08]"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#1c1a18] px-3 text-xs font-medium text-[#efe9de] transition-colors hover:bg-[#262421]"
           >
-            <BookMarked className="h-4 w-4 text-stone-300" />
-            Drafts ({drafts.length})
+            <BookMarked className="h-4 w-4 text-[#8a847a]" strokeWidth={1.5} />
+            <span className="tabular-nums">Drafts ({drafts.length})</span>
           </button>
         </div>
       </div>
 
-      {/* Mode Transparency Pill */}
       {!capabilities.geminiConfigured && (
-        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl border border-violet-400/20 bg-violet-500/[0.08] px-4 py-2.5 text-xs text-violet-100/90">
-          <Sparkles className="h-4 w-4 shrink-0 text-violet-300" />
-          <span>
-            Preview AI Engine active — add <code className="rounded bg-black/30 px-1">GEMINI_API_KEY</code> to <code className="rounded bg-black/30 px-1">.env.local</code> for live Google Gemini story generation.
-          </span>
-        </div>
+        <p className="mb-6 rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#1c1a18] px-4 py-2.5 text-xs text-[#aaa398]">
+          Preview AI engine active. Add{" "}
+          <code className="rounded bg-[#262421] px-1 font-mono text-[#efe9de]">
+            GEMINI_API_KEY
+          </code>{" "}
+          to{" "}
+          <code className="rounded bg-[#262421] px-1 font-mono text-[#efe9de]">
+            .env.local
+          </code>{" "}
+          for live Gemini generation.
+        </p>
       )}
 
-      {/* Collapsible SQLite Drafts Drawer */}
+      {/* Collapsible drafts panel */}
       <AnimatePresence>
         {showDrafts && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mb-6 overflow-hidden"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="surface-card mb-6 rounded-xl p-5"
           >
-            <div className="glass-panel rounded-3xl p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-stone-200">
-                  Saved Draft Snapshots (SQLite WAL)
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setShowDrafts(false)}
-                  className="text-xs text-stone-400 hover:text-stone-200"
-                >
-                  Close
-                </button>
-              </div>
-              {drafts.length === 0 ? (
-                <p className="text-xs text-stone-500">No drafts saved yet. Click &ldquo;Save Draft&rdquo; to snapshot your current setup.</p>
-              ) : (
-                <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {drafts.map((d) => (
-                    <div
-                      key={d.id}
-                      className="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => loadDraft(d)}
-                        className="min-w-0 flex-1 text-left"
-                      >
-                        <p className="truncate text-xs font-semibold text-stone-100">{d.title}</p>
-                        <p className="mt-0.5 flex items-center gap-1 text-[10px] text-stone-500">
-                          <Clock className="h-3 w-3" />
-                          {formatRelativeDate(d.updatedAt)}
-                        </p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeDraft(d.id)}
-                        className="rounded-lg p-1.5 text-stone-500 transition hover:bg-rose-500/15 hover:text-rose-300"
-                        aria-label="Delete draft"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-sm font-medium text-[#efe9de]">Saved drafts</h2>
+              <button
+                type="button"
+                onClick={() => setShowDrafts(false)}
+                className="text-xs text-[#8a847a] hover:text-[#efe9de]"
+              >
+                Close
+              </button>
             </div>
+            {drafts.length === 0 ? (
+              <p className="text-xs text-[#8a847a]">
+                No drafts saved yet. Use Save draft to store a snapshot locally.
+              </p>
+            ) : (
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {drafts.map((d) => (
+                  <div
+                    key={d.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-[rgba(239,233,222,0.08)] bg-[#161513] px-3 py-2.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => loadDraft(d)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <p className="truncate text-xs font-medium text-[#efe9de]">{d.title}</p>
+                      <p className="mt-1 flex items-center gap-1 font-mono text-[11px] tabular-nums text-[#8a847a]">
+                        <Clock className="h-3 w-3" strokeWidth={1.5} />
+                        {formatRelativeDate(d.updatedAt)}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeDraft(d.id)}
+                      className="rounded-md p-1.5 text-[#8a847a] transition-colors hover:bg-[#262421] hover:text-[#e5484d]"
+                      aria-label="Delete draft"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Main Composer Grid */}
-      <form onSubmit={handleGenerate} className="grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
-        {/* Left Column: Tabbed Creative Canvas */}
-        <div className="space-y-6">
+      {/* Main grid */}
+      <form onSubmit={handleGenerate} className="grid gap-6 lg:grid-cols-[1.45fr_0.55fr]">
+        <div className="space-y-4">
           {/* Tabs */}
-          <div className="inline-flex w-full gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1.5 sm:w-auto">
+          <div className="inline-flex w-full gap-1 rounded-lg border border-[rgba(239,233,222,0.08)] bg-[#12110f] p-1 sm:w-auto">
             {[
-              { id: "core", label: "Core Spark", icon: Feather },
-              { id: "characters", label: `Cast (${characters.length})`, icon: Users },
-              { id: "world", label: "World & Lore", icon: Globe2 },
-            ].map(({ id, label, icon: Icon }) => {
+              { id: "core", label: "01 Premise" },
+              { id: "characters", label: `02 Cast (${characters.length})` },
+              { id: "world", label: "03 World" },
+            ].map(({ id, label }) => {
               const active = activeTab === id;
               return (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setActiveTab(id as typeof activeTab)}
-                  className={`relative flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition sm:flex-none ${
-                    active ? "text-amber-100" : "text-stone-400 hover:text-stone-200"
+                  className={`flex-1 rounded-md px-3.5 py-1.5 text-xs font-medium tabular-nums transition-colors sm:flex-none ${
+                    active
+                      ? "bg-[#262421] text-[#efe9de]"
+                      : "text-[#8a847a] hover:text-[#efe9de]"
                   }`}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="studio-tab-bg"
-                      transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                      className="absolute inset-0 rounded-xl border border-amber-400/30 bg-amber-400/15"
-                    />
-                  )}
-                  <Icon className="relative z-10 h-3.5 w-3.5" />
-                  <span className="relative z-10">{label}</span>
+                  {label}
                 </button>
               );
             })}
@@ -518,441 +507,409 @@ export function StudioClient({ capabilities }: { capabilities: SystemCapabilitie
             {activeTab === "core" && (
               <motion.div
                 key="tab-core"
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="surface-card space-y-6 rounded-xl p-6"
               >
-                <SpotlightCard className="space-y-6 p-6 sm:p-7">
-                  <div>
-                    <label htmlFor="title-hint" className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-stone-400">
-                      Working Title (optional)
-                    </label>
-                    <input
-                      id="title-hint"
-                      value={titleHint}
-                      onChange={(e) => setTitleHint(e.target.value)}
-                      placeholder="Leave blank and let Picasso invent an unforgettable title..."
-                      className="w-full rounded-xl border border-white/10 bg-[#08070d]/85 px-4 py-3 text-sm text-stone-100 placeholder:text-stone-600 focus:border-amber-400/45 focus:outline-none"
-                    />
-                  </div>
+                <div>
+                  <label htmlFor="title-hint" className="mb-1.5 block text-xs text-[#aaa398]">
+                    Working title (optional)
+                  </label>
+                  <input
+                    id="title-hint"
+                    value={titleHint}
+                    onChange={(e) => setTitleHint(e.target.value)}
+                    placeholder="Leave blank to generate a title"
+                    className={INPUT_CLASS}
+                  />
+                </div>
 
-                  <div>
-                    <label htmlFor="premise-input" className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-stone-400">
-                      Story Premise *
-                    </label>
-                    <textarea
-                      id="premise-input"
-                      required
-                      rows={5}
-                      value={premise}
-                      onChange={(e) => setPremise(e.target.value)}
-                      placeholder="What impossible event, secret, or desire sparks Chapter One?"
-                      className="w-full resize-y rounded-2xl border border-white/10 bg-[#08070d]/85 p-4 text-sm leading-relaxed text-stone-100 placeholder:text-stone-600 focus:border-amber-400/45 focus:outline-none focus:ring-2 focus:ring-amber-400/15"
-                    />
-                    <div className="mt-1.5 flex justify-between text-[11px] text-stone-500">
-                      <span>Tip: include a sensory detail or contradiction for richer prose.</span>
-                      <span>{premise.length}/1200</span>
-                    </div>
+                <div>
+                  <label htmlFor="premise-input" className="mb-1.5 block text-xs text-[#aaa398]">
+                    Premise
+                  </label>
+                  <textarea
+                    id="premise-input"
+                    required
+                    rows={5}
+                    value={premise}
+                    onChange={(e) => setPremise(e.target.value)}
+                    placeholder="Describe the situation, conflict, or secret that opens Chapter 1"
+                    className={`${INPUT_CLASS} resize-y leading-relaxed`}
+                  />
+                  <div className="mt-1.5 flex justify-between font-mono text-[11px] tabular-nums text-[#8a847a]">
+                    <span>Minimum 10 characters</span>
+                    <span>{premise.length} / 1200</span>
                   </div>
+                </div>
 
-                  <div>
-                    <p className="mb-2.5 text-xs font-medium uppercase tracking-wider text-stone-400">
-                      Genre
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {GENRES.map((g) => (
-                        <button
-                          key={g}
-                          type="button"
-                          onClick={() => setGenre(g)}
-                          className={`rounded-xl px-3 py-2 text-xs font-medium transition ${
-                            genre === g
-                              ? "border border-amber-400/45 bg-amber-400/15 text-amber-100 shadow-[0_0_24px_-8px_rgba(245,166,35,0.65)]"
-                              : "border border-white/10 bg-white/[0.03] text-stone-400 hover:border-white/25 hover:text-stone-200"
-                          }`}
-                        >
-                          {g}
-                        </button>
-                      ))}
-                    </div>
+                <div>
+                  <p className="mb-2 text-xs text-[#aaa398]">Genre</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {GENRES.map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setGenre(g)}
+                        className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+                          genre === g
+                            ? "border-[#d99a3e] bg-[rgba(217,154,62,0.12)] text-[#efe9de]"
+                            : "border-[rgba(239,233,222,0.08)] bg-[#262421] text-[#aaa398] hover:border-[rgba(239,233,222,0.16)] hover:text-[#efe9de]"
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    ))}
                   </div>
+                </div>
 
-                  <div>
-                    <p className="mb-2.5 text-xs font-medium uppercase tracking-wider text-stone-400">
-                      Tone &amp; Mood
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {TONES.map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => setTone(t)}
-                          className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                            tone === t
-                              ? "bg-violet-500/25 text-violet-100 ring-1 ring-violet-400/45"
-                              : "bg-white/[0.04] text-stone-400 hover:text-stone-200"
-                          }`}
-                        >
-                          {t}
-                        </button>
-                      ))}
-                    </div>
+                <div>
+                  <p className="mb-2 text-xs text-[#aaa398]">Tone</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TONES.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setTone(t)}
+                        className={`rounded-md px-2.5 py-1 text-xs transition-colors ${
+                          tone === t
+                            ? "bg-[#efe9de] font-medium text-[#161513]"
+                            : "bg-[#262421] text-[#aaa398] hover:text-[#efe9de]"
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
                   </div>
+                </div>
 
-                  <div>
-                    <label htmlFor="twist-input" className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-stone-400">
-                      Secret Twist Seed (optional)
-                    </label>
-                    <input
-                      id="twist-input"
-                      value={twistSeed}
-                      onChange={(e) => setTwistSeed(e.target.value)}
-                      placeholder="e.g., The messenger is actually writing letters to her younger self..."
-                      className="w-full rounded-xl border border-white/10 bg-[#08070d]/85 px-4 py-3 text-sm text-stone-100 placeholder:text-stone-600 focus:border-amber-400/45 focus:outline-none"
-                    />
-                  </div>
-                </SpotlightCard>
+                <div>
+                  <label htmlFor="twist-input" className="mb-1.5 block text-xs text-[#aaa398]">
+                    Plot twist seed (optional)
+                  </label>
+                  <input
+                    id="twist-input"
+                    value={twistSeed}
+                    onChange={(e) => setTwistSeed(e.target.value)}
+                    placeholder="Hidden reveal or contradiction to weave into the arc"
+                    className={INPUT_CLASS}
+                  />
+                </div>
               </motion.div>
             )}
 
             {activeTab === "characters" && (
               <motion.div
                 key="tab-characters"
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="surface-card space-y-5 rounded-xl p-6"
               >
-                <SpotlightCard className="space-y-4 p-6 sm:p-7">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h2 className="font-serif text-2xl text-stone-100">Cast &amp; Voices</h2>
-                      <p className="text-xs text-stone-400">Add up to 6 characters to anchor dialogue and choices.</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={addCharacter}
-                      disabled={characters.length >= 6}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/20 disabled:opacity-40"
-                    >
-                      <UserPlus className="h-3.5 w-3.5" />
-                      Add
-                    </button>
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-base font-medium text-[#efe9de]">Cast</h2>
+                    <p className="mt-0.5 text-xs text-[#8a847a]">
+                      Add up to 6 characters to shape dialogue and choices
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={addCharacter}
+                    disabled={characters.length >= 6}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgba(239,233,222,0.12)] bg-[#262421] px-3 text-xs font-medium text-[#efe9de] transition-colors hover:bg-[#2f2c28] disabled:opacity-40"
+                  >
+                    <UserPlus className="h-3.5 w-3.5 text-[#8a847a]" strokeWidth={1.5} />
+                    Add
+                  </button>
+                </div>
 
-                  <div className="space-y-3">
-                    {characters.map((char, idx) => (
-                      <div
-                        key={char.id}
-                        className="rounded-2xl border border-white/10 bg-[#08070d]/70 p-4"
-                      >
-                        <div className="mb-3 flex items-center justify-between">
-                          <span className="font-mono text-[11px] uppercase tracking-wider text-amber-300/80">
-                            Character {idx + 1}
-                          </span>
-                          {characters.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeCharacter(char.id)}
-                              className="rounded-lg p-1 text-stone-500 hover:bg-rose-500/15 hover:text-rose-300"
-                              aria-label="Remove character"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <input
-                            value={char.name}
-                            onChange={(e) => updateCharacter(char.id, "name", e.target.value)}
-                            placeholder="Character name"
-                            className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
-                          />
-                          <input
-                            value={char.role}
-                            onChange={(e) => updateCharacter(char.id, "role", e.target.value)}
-                            placeholder="Role (e.g., Cartographer, Rival)"
-                            className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
-                          />
-                        </div>
+                <div className="space-y-3">
+                  {characters.map((char, idx) => (
+                    <div
+                      key={char.id}
+                      className="rounded-lg border border-[rgba(239,233,222,0.08)] bg-[#161513] p-4"
+                    >
+                      <div className="mb-3 flex items-center justify-between">
+                        <span className="font-mono text-xs tabular-nums text-[#d99a3e]">
+                          Character {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        {characters.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeCharacter(char.id)}
+                            className="rounded-md p-1 text-[#8a847a] transition-colors hover:bg-[#262421] hover:text-[#e5484d]"
+                            aria-label="Remove character"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
                         <input
-                          value={char.traits}
-                          onChange={(e) => updateCharacter(char.id, "traits", e.target.value)}
-                          placeholder="Traits, flaws, habits, or voice quirks..."
-                          className="mt-3 w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
+                          value={char.name}
+                          onChange={(e) => updateCharacter(char.id, "name", e.target.value)}
+                          placeholder="Name"
+                          className={INPUT_CLASS}
+                        />
+                        <input
+                          value={char.role}
+                          onChange={(e) => updateCharacter(char.id, "role", e.target.value)}
+                          placeholder="Role"
+                          className={INPUT_CLASS}
                         />
                       </div>
-                    ))}
-                  </div>
-                </SpotlightCard>
+                      <input
+                        value={char.traits}
+                        onChange={(e) => updateCharacter(char.id, "traits", e.target.value)}
+                        placeholder="Traits, habits, or voice notes"
+                        className={`${INPUT_CLASS} mt-3`}
+                      />
+                    </div>
+                  ))}
+                </div>
               </motion.div>
             )}
 
             {activeTab === "world" && (
               <motion.div
                 key="tab-world"
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="surface-card space-y-5 rounded-xl p-6"
               >
-                <SpotlightCard className="space-y-5 p-6 sm:p-7">
+                <div>
+                  <h2 className="text-base font-medium text-[#efe9de]">World and lore</h2>
+                  <p className="mt-0.5 text-xs text-[#8a847a]">
+                    Set place, era, atmosphere, and rules
+                  </p>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <h2 className="font-serif text-2xl text-stone-100">World-Building &amp; Lore</h2>
-                    <p className="text-xs text-stone-400">Ground every scene in unforgettable place, light, and rules.</p>
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-medium text-stone-400">Setting</label>
-                      <input
-                        value={setting}
-                        onChange={(e) => setSetting(e.target.value)}
-                        placeholder="e.g., A drowned glass observatory"
-                        className="w-full rounded-xl border border-white/10 bg-[#08070d]/85 px-3.5 py-2.5 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-xs font-medium text-stone-400">Era / Timeline</label>
-                      <input
-                        value={era}
-                        onChange={(e) => setEra(e.target.value)}
-                        placeholder="e.g., Autumn 1954 or Year 2180"
-                        className="w-full rounded-xl border border-white/10 bg-[#08070d]/85 px-3.5 py-2.5 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-stone-400">Sensory Atmosphere</label>
+                    <label className="mb-1.5 block text-xs text-[#aaa398]">Setting</label>
                     <input
-                      value={atmosphere}
-                      onChange={(e) => setAtmosphere(e.target.value)}
-                      placeholder="e.g., Rain-soaked neon, warm tallow lamps, cardamom steam..."
-                      className="w-full rounded-xl border border-white/10 bg-[#08070d]/85 px-3.5 py-2.5 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
+                      value={setting}
+                      onChange={(e) => setSetting(e.target.value)}
+                      placeholder="A tidal cliff observatory"
+                      className={INPUT_CLASS}
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-stone-400">Magic System, Tech Rules, or Lore</label>
-                    <textarea
-                      rows={3}
-                      value={rulesOrLore}
-                      onChange={(e) => setRulesOrLore(e.target.value)}
-                      placeholder="What rules govern this world—and what price do they demand?"
-                      className="w-full resize-none rounded-xl border border-white/10 bg-[#08070d]/85 px-3.5 py-2.5 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-stone-400">Elements to Avoid (optional)</label>
+                    <label className="mb-1.5 block text-xs text-[#aaa398]">Era</label>
                     <input
-                      value={avoidElements}
-                      onChange={(e) => setAvoidElements(e.target.value)}
-                      placeholder="e.g., love triangles, excessive gore, clichés..."
-                      className="w-full rounded-xl border border-white/10 bg-[#08070d]/85 px-3.5 py-2.5 text-sm text-stone-100 focus:border-amber-400/45 focus:outline-none"
+                      value={era}
+                      onChange={(e) => setEra(e.target.value)}
+                      placeholder="Autumn 1954"
+                      className={INPUT_CLASS}
                     />
                   </div>
-                </SpotlightCard>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#aaa398]">Atmosphere</label>
+                  <input
+                    value={atmosphere}
+                    onChange={(e) => setAtmosphere(e.target.value)}
+                    placeholder="Salt spray, warm tallow lamps, wet stone"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#aaa398]">Rules or lore</label>
+                  <textarea
+                    rows={3}
+                    value={rulesOrLore}
+                    onChange={(e) => setRulesOrLore(e.target.value)}
+                    placeholder="Magic systems, technology limits, or social rules"
+                    className={`${INPUT_CLASS} resize-none`}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#aaa398]">
+                    Avoid (optional)
+                  </label>
+                  <input
+                    value={avoidElements}
+                    onChange={(e) => setAvoidElements(e.target.value)}
+                    placeholder="Tropes or topics to exclude"
+                    className={INPUT_CLASS}
+                  />
+                </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        {/* Right Column: Craft Controls & Generate CTA */}
-        <div className="space-y-5">
-          <SpotlightCard className="space-y-5 p-6">
-            <h2 className="flex items-center gap-2 font-serif text-2xl text-stone-100">
-              <Wand2 className="h-5 w-5 text-amber-300" />
-              Narrative Controls
-            </h2>
+        {/* Right rail: craft controls */}
+        <aside className="surface-card h-fit space-y-5 rounded-xl p-6">
+          <h2 className="border-b border-[rgba(239,233,222,0.08)] pb-3 text-sm font-medium text-[#efe9de]">
+            Parameters
+          </h2>
 
+          <div>
+            <label className="mb-1.5 block text-xs text-[#aaa398]">Prose voice</label>
+            <input
+              value={voiceStyle}
+              onChange={(e) => setVoiceStyle(e.target.value)}
+              className="w-full rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#161513] px-3 py-2 text-xs text-[#efe9de] focus:border-[#d99a3e] focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-stone-400">Prose Voice</label>
-              <input
-                value={voiceStyle}
-                onChange={(e) => setVoiceStyle(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#08070d]/85 px-3.5 py-2.5 text-xs text-stone-100 focus:border-amber-400/45 focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-stone-400">POV</label>
-                <select
-                  value={pov}
-                  onChange={(e) => setPov(e.target.value as StoryPOV)}
-                  className="w-full rounded-xl border border-white/10 bg-[#08070d] px-2.5 py-2 text-xs text-stone-100 focus:border-amber-400/45 focus:outline-none"
-                >
-                  {POVS.map((p) => (
-                    <option key={p} value={p}>{p}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-stone-400">Pacing</label>
-                <select
-                  value={pacing}
-                  onChange={(e) => setPacing(e.target.value as StoryPacing)}
-                  className="w-full rounded-xl border border-white/10 bg-[#08070d] px-2.5 py-2 text-xs text-stone-100 focus:border-amber-400/45 focus:outline-none"
-                >
-                  {PACINGS.map((p) => (
-                    <option key={p} value={p}>{p}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Length pills */}
-            <div>
-              <p className="mb-2 text-xs font-medium text-stone-400">Chapter Length</p>
-              <div className="grid grid-cols-3 gap-1.5">
-                {LENGTHS.map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setLength(l)}
-                    className={`rounded-xl py-2 text-xs font-semibold transition ${
-                      length === l
-                        ? "border border-amber-400/45 bg-amber-400/15 text-amber-100"
-                        : "border border-white/10 bg-white/[0.03] text-stone-400 hover:text-stone-200"
-                    }`}
-                  >
-                    {l}
-                  </button>
+              <label className="mb-1.5 block text-xs text-[#aaa398]">Point of view</label>
+              <select
+                value={pov}
+                onChange={(e) => setPov(e.target.value as StoryPOV)}
+                className="w-full rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#161513] px-2.5 py-2 text-xs text-[#efe9de] focus:border-[#d99a3e] focus:outline-none"
+              >
+                {POVS.map((p) => (
+                  <option key={p} value={p}>{p}</option>
                 ))}
-              </div>
+              </select>
             </div>
-
-            {/* Creativity Slider */}
             <div>
-              <div className="mb-2 flex items-center justify-between text-xs">
-                <span className="font-medium text-stone-400">Creativity</span>
-                <span className="font-mono text-amber-300">{Math.round(creativity * 100)}%</span>
-              </div>
-              <input
-                type="range"
-                min={0.2}
-                max={1}
-                step={0.05}
-                value={creativity}
-                onChange={(e) => setCreativity(parseFloat(e.target.value))}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-amber-400"
-              />
-              <div className="mt-1 flex justify-between text-[10px] text-stone-500">
-                <span>Grounded</span>
-                <span>Wild &amp; Inventive</span>
-              </div>
+              <label className="mb-1.5 block text-xs text-[#aaa398]">Pacing</label>
+              <select
+                value={pacing}
+                onChange={(e) => setPacing(e.target.value as StoryPacing)}
+                className="w-full rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#161513] px-2.5 py-2 text-xs text-[#efe9de] focus:border-[#d99a3e] focus:outline-none"
+              >
+                {PACINGS.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
             </div>
+          </div>
 
-            {/* Themes / Tags */}
-            <div>
-              <p className="mb-2 text-xs font-medium text-stone-400">Themes &amp; Tags</p>
-              <div className="flex gap-2">
-                <input
-                  value={themeInput}
-                  onChange={(e) => setThemeInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addTheme();
-                    }
-                  }}
-                  placeholder="Add theme..."
-                  className="flex-1 rounded-xl border border-white/10 bg-[#08070d] px-3 py-2 text-xs text-stone-100 focus:border-amber-400/45 focus:outline-none"
-                />
+          <div>
+            <p className="mb-2 text-xs text-[#aaa398]">Chapter length</p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {LENGTHS.map((l) => (
                 <button
+                  key={l}
                   type="button"
-                  onClick={addTheme}
-                  className="rounded-xl border border-white/10 bg-white/5 px-2.5 text-stone-300 hover:bg-white/10"
-                  aria-label="Add theme tag"
+                  onClick={() => setLength(l)}
+                  className={`rounded-md border py-1.5 text-xs font-medium transition-colors ${
+                    length === l
+                      ? "border-[#d99a3e] bg-[rgba(217,154,62,0.12)] text-[#efe9de]"
+                      : "border-[rgba(239,233,222,0.08)] bg-[#262421] text-[#aaa398] hover:text-[#efe9de]"
+                  }`}
                 >
-                  <Plus className="h-4 w-4" />
+                  {l}
                 </button>
-              </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2 flex items-center justify-between text-xs">
+              <span className="text-[#aaa398]">Variation</span>
+              <span className="font-mono tabular-nums text-[#d99a3e]">
+                {Math.round(creativity * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0.2}
+              max={1}
+              step={0.05}
+              value={creativity}
+              onChange={(e) => setCreativity(parseFloat(e.target.value))}
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-sm bg-[#262421] accent-[#d99a3e]"
+            />
+            <div className="mt-1 flex justify-between text-[11px] text-[#8a847a]">
+              <span>Grounded</span>
+              <span>Inventive</span>
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 text-xs text-[#aaa398]">Tags</p>
+            <div className="flex gap-2">
+              <input
+                value={themeInput}
+                onChange={(e) => setThemeInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addTheme();
+                  }
+                }}
+                placeholder="Add tag"
+                className="flex-1 rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#161513] px-3 py-1.5 text-xs text-[#efe9de] placeholder:text-[#8a847a] focus:border-[#d99a3e] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={addTheme}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[rgba(239,233,222,0.1)] bg-[#262421] text-[#aaa398] transition-colors hover:text-[#efe9de]"
+                aria-label="Add tag"
+              >
+                <Plus className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+            </div>
+            {themes.length > 0 && (
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {themes.map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setThemes((prev) => prev.filter((item) => item !== t))}
-                    className="inline-flex items-center gap-1 rounded-full border border-violet-400/25 bg-violet-500/10 px-2.5 py-0.5 text-[11px] text-violet-200 hover:bg-rose-500/15 hover:text-rose-200"
+                    className="inline-flex items-center gap-1 rounded-md border border-[rgba(239,233,222,0.08)] bg-[#262421] px-2 py-0.5 font-mono text-[11px] text-[#aaa398] transition-colors hover:text-[#efe9de]"
                   >
-                    #{t}
-                    <span className="text-[10px]">×</span>
+                    {t}
+                    <span className="text-[#8a847a]">×</span>
                   </button>
                 ))}
               </div>
-            </div>
+            )}
+          </div>
 
-            {/* Public Toggle */}
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5">
-              <span className="text-xs text-stone-300">Allow shareable reader link</span>
-              <input
-                type="checkbox"
-                checked={isPublic}
-                onChange={(e) => setIsPublic(e.target.checked)}
-                className="h-4 w-4 accent-amber-400"
-              />
-            </label>
+          <label className="flex cursor-pointer items-center justify-between border-t border-[rgba(239,233,222,0.08)] pt-4">
+            <span className="text-xs text-[#aaa398]">Public reader link</span>
+            <input
+              type="checkbox"
+              checked={isPublic}
+              onChange={(e) => setIsPublic(e.target.checked)}
+              className="h-4 w-4 accent-[#d99a3e]"
+            />
+          </label>
 
-            <button
-              type="submit"
-              disabled={generating}
-              className="animate-shimmer flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-400 to-violet-500 px-5 py-3.5 text-sm font-semibold text-stone-950 shadow-[0_14px_38px_-12px_rgba(245,166,35,0.65)] transition hover:brightness-110 active:scale-[0.985] disabled:opacity-75"
-            >
-              {generating ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Forging Story...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4" />
-                  Generate Chapter One
-                </>
-              )}
-            </button>
-          </SpotlightCard>
-        </div>
+          <button
+            type="submit"
+            disabled={generating}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#d99a3e] px-4 text-sm font-medium text-[#161513] transition-[background-color,transform] duration-150 hover:bg-[#e3aa52] active:scale-[0.985] disabled:opacity-60"
+          >
+            {generating && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
+            {generating ? "Drafting Chapter 1" : "Generate Chapter 1"}
+          </button>
+        </aside>
       </form>
 
-      {/* Fullscreen Animated Forging Overlay */}
+      {/* Quiet drafting overlay */}
       <AnimatePresence>
         {generating && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[85] flex items-center justify-center bg-[#060509]/85 p-4 backdrop-blur-md"
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-[85] flex items-center justify-center bg-black/70 p-4"
           >
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
-              className="glass-panel max-w-md rounded-3xl p-8 text-center shadow-2xl"
-            >
-              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-amber-400/35 bg-amber-400/10">
-                <Sparkles className="h-7 w-7 animate-pulse text-amber-300" />
+            <div className="surface-card w-full max-w-sm rounded-2xl p-8 text-center">
+              <p className="font-mono text-xs tabular-nums text-[#d99a3e]">
+                {String(stageIdx + 1).padStart(2, "0")} / 04
+              </p>
+              <h3 className="mt-2 font-serif text-3xl text-[#efe9de]">Drafting</h3>
+              <p className="mt-2 text-sm text-[#aaa398]">{GENERATION_STAGES[stageIdx]}</p>
+              <div className="mt-6 h-1 w-full overflow-hidden rounded-sm bg-[#262421]">
+                <div className="ink-progress-bar h-full w-1/3 rounded-sm bg-[#d99a3e]" />
               </div>
-              <h3 className="font-serif text-3xl text-stone-50">Picasso is writing</h3>
-              <AnimatePresence mode="wait">
-                <motion.p
-                  key={stageIdx}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  className="mt-2.5 text-sm text-amber-200/85"
-                >
-                  {GENERATION_STAGES[stageIdx]}
-                </motion.p>
-              </AnimatePresence>
-              <div className="mt-6 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                <motion.div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-400 via-violet-400 to-amber-300"
-                  initial={{ x: "-60%" }}
-                  animate={{ x: "110%" }}
-                  transition={{ repeat: Infinity, duration: 1.4, ease: "easeInOut" }}
-                />
-              </div>
-            </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

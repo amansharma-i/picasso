@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { AlertCircle, Check, Info, X } from "lucide-react";
 
 type ToastKind = "success" | "error" | "info";
 
@@ -40,40 +40,42 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="no-print pointer-events-none fixed right-4 bottom-4 z-[90] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2.5 sm:right-6 sm:bottom-6"
+        className="no-print pointer-events-none fixed right-4 bottom-4 z-[90] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 sm:right-6 sm:bottom-6"
       >
         <AnimatePresence mode="popLayout">
           {items.map((item) => (
             <motion.div
               key={item.id}
               layout
-              initial={{ opacity: 0, y: 18, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 30, scale: 0.94 }}
-              transition={{ type: "spring", stiffness: 360, damping: 28 }}
-              className="glass-panel pointer-events-auto flex items-start gap-3 rounded-2xl p-4 shadow-2xl"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-auto flex items-start gap-3 rounded-xl border border-[rgba(239,233,222,0.12)] bg-[#1c1a18] p-4 shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
             >
               {item.kind === "success" && (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#4cc38a]" strokeWidth={1.5} />
               )}
               {item.kind === "error" && (
-                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#e5484d]" strokeWidth={1.5} />
               )}
               {item.kind === "info" && (
-                <Info className="mt-0.5 h-5 w-5 shrink-0 text-violet-400" />
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#d99a3e]" strokeWidth={1.5} />
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-stone-100">{item.title}</p>
+                <p className="text-sm font-medium text-[#efe9de]">{item.title}</p>
                 {item.description && (
-                  <p className="mt-0.5 text-xs leading-relaxed text-stone-400">{item.description}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#aaa398]">
+                    {item.description}
+                  </p>
                 )}
               </div>
               <button
                 onClick={() => dismiss(item.id)}
-                className="rounded-lg p-1 text-stone-500 transition hover:bg-white/5 hover:text-stone-200"
+                className="rounded-md p-1 text-[#8a847a] transition-colors hover:bg-[#262421] hover:text-[#efe9de]"
                 aria-label="Dismiss notification"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </motion.div>
           ))}

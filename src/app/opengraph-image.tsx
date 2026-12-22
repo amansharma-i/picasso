@@ -19,112 +19,66 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "72px 84px",
-          background:
-            "radial-gradient(circle at 12% 14%, rgba(245,166,35,0.28) 0%, transparent 45%), radial-gradient(circle at 88% 22%, rgba(139,92,246,0.34) 0%, transparent 48%), #07060b",
-          color: "#f6f2ea",
+          padding: "76px 88px",
+          backgroundColor: "#161513",
+          color: "#efe9de",
           fontFamily: "sans-serif",
         }}
       >
-        {/* Top brand mark */}
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <div
-            style={{
-              width: 58,
-              height: 58,
-              borderRadius: 16,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "rgba(245, 166, 35, 0.14)",
-              border: "2px solid rgba(245, 166, 35, 0.65)",
-            }}
-          >
-            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
-              <path
-                d="M32 8C32 22.8 24 31 9 32C24 33 32 41.2 32 56C32 41.2 40 33 55 32C40 31 32 22.8 32 8Z"
-                fill="#F5A623"
-              />
-            </svg>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.02em" }}>
-              Picasso
-            </span>
-            <span
-              style={{
-                fontSize: 13,
-                letterSpacing: "0.24em",
-                textTransform: "uppercase",
-                color: "#fbd38d",
-              }}
-            >
-              Narrative Studio
-            </span>
-          </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M12 2.75L5.75 13.25L8.25 19.25H15.75L18.25 13.25L12 2.75Z"
+              stroke="#efe9de"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+            <path d="M12 2.75V11.25" stroke="#efe9de" strokeWidth="1.5" strokeLinecap="round" />
+            <circle cx="12" cy="12.5" r="1.4" fill="#d99a3e" />
+            <path d="M8 21.25H16" stroke="#efe9de" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          <span style={{ fontSize: 32, fontWeight: 500, letterSpacing: "-0.02em" }}>
+            Picasso
+          </span>
         </div>
 
-        {/* Headline */}
         <div style={{ display: "flex", flexDirection: "column", gap: 22, maxWidth: 940 }}>
           <div
             style={{
-              display: "flex",
-              flexWrap: "wrap",
               fontSize: 68,
-              fontWeight: 700,
-              lineHeight: 1.08,
+              fontWeight: 500,
+              lineHeight: 1.06,
               letterSpacing: "-0.03em",
-              color: "#faf7f2",
+              color: "#efe9de",
             }}
           >
-            <span style={{ marginRight: 16 }}>Paint worlds with</span>
-            <span style={{ color: "#f5a623", marginRight: 16 }}>words, choices,</span>
-            <span>and living ink.</span>
+            Write branching stories from your own premise
           </div>
           <div
             style={{
-              fontSize: 28,
+              fontSize: 26,
               lineHeight: 1.4,
-              color: "#c8bfd6",
+              color: "#aaa398",
             }}
           >
-            AI-powered multi-chapter story generator with branching paths, one-click remixes,
-            and Markdown / PDF export.
+            Multi-chapter interactive fiction studio powered by Google Gemini, with story
+            remixes and Markdown or PDF export.
           </div>
         </div>
 
-        {/* Footer badges */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "1px solid rgba(255,255,255,0.12)",
+            borderTop: "1px solid rgba(239,233,222,0.12)",
             paddingTop: 26,
+            fontSize: 20,
+            color: "#8a847a",
           }}
         >
-          <div style={{ display: "flex", gap: 14 }}>
-            {["Interactive Branching", "Google Gemini AI", "Markdown & PDF Export"].map(
-              (label) => (
-                <div
-                  key={label}
-                  style={{
-                    padding: "8px 18px",
-                    borderRadius: 999,
-                    background: "rgba(255,255,255,0.06)",
-                    border: "1px solid rgba(255,255,255,0.14)",
-                    fontSize: 18,
-                    color: "#e9e3d9",
-                  }}
-                >
-                  {label}
-                </div>
-              )
-            )}
-          </div>
-          <span style={{ fontSize: 22, fontWeight: 600, color: "#f5a623" }}>
-            picasso.zeap.lol
-          </span>
+          <span>Premise · Cast · World · Branching chapters</span>
+          <span style={{ color: "#d99a3e", fontWeight: 500 }}>picasso.zeap.lol</span>
         </div>
       </div>
     ),
