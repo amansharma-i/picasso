@@ -24,9 +24,16 @@ A production-ready, responsive Next.js TypeScript web application that combines 
    cp .env.example .env.local
    ```
 
-2. **Fill in `.env.local` for full production mode:**
+2. **Fill in `.env.local` (required `AUTH_SECRET`):**
+   Generate a unique `AUTH_SECRET` for **every** environment and deployment (local dev, staging, production — never reuse or commit a secret):
+   ```bash
+   npx auth secret
+   # or: openssl rand -base64 32
+   ```
+   Picasso rejects missing, blank, or placeholder `AUTH_SECRET` values at runtime and never falls back to a hardcoded secret.
+
    ```env
-   AUTH_SECRET="generate-via-npx-auth-secret"
+   AUTH_SECRET="<unique-generated-secret-per-deployment>"
    AUTH_URL="http://localhost:3000"
    AUTH_GOOGLE_ID="your-google-oauth-client-id"
    AUTH_GOOGLE_SECRET="your-google-oauth-client-secret"
@@ -41,13 +48,7 @@ A production-ready, responsive Next.js TypeScript web application that combines 
    GEMINI_MODEL="gemini-3.5-flash-lite"
    ```
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:d9bfe8bdb29419848db87098784bd5e9c73d1defc22e4a11e25fe2acadf4261c -->
-
    > **First-run friendly:** SQLite initializes automatically, and the showcase and public stories are available without signing in. Saving stories or drafts and viewing personal activity requires a signed-in account and a unique `AUTH_SECRET`. Configure either Google OAuth or reCAPTCHA for email/password accounts. The Preview AI engine is available when `GEMINI_API_KEY` is unset.
-
-<!-- /coderabbit-ai-generated:v1 -->
 
 3. **Run the development server:**
    ```bash

@@ -1,5 +1,16 @@
 import type { SystemCapabilities } from "@/lib/types";
 
+const DISALLOWED_AUTH_SECRETS = new Set([
+  "replace-with-a-long-random-secret",
+  "picasso-dev-ephemeral-secret-change-in-production",
+  "picasso-build-placeholder-secret",
+]);
+
+function readValidatedAuthSecret(): string {
+  const configured = process.env.AUTH_SECRET?.trim() || "";
+  return DISALLOWED_AUTH_SECRETS.has(configured) ? "" : configured;
+}
+
 export function getEnv() {
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim() || "";
   const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
@@ -12,13 +23,7 @@ export function getEnv() {
     Number.isFinite(parsedMinScore) && parsedMinScore >= 0 && parsedMinScore <= 1
       ? parsedMinScore
       : 0.5;
-  const configuredAuthSecret = process.env.AUTH_SECRET?.trim() || "";
-  const oldPlaceholders = [
-    "replace-with-a-long-random-secret",
-    "picasso-dev-ephemeral-secret-change-in-production",
-    "picasso-build-placeholder-secret",
-  ];
-  const authSecret = oldPlaceholders.includes(configuredAuthSecret) ? "" : configuredAuthSecret;
+  const authSecret = readValidatedAuthSecret();
   const sqliteDbPath = process.env.SQLITE_DB_PATH?.trim() || "./data/picasso-local.db";
 
   return {
@@ -31,10 +36,21 @@ export function getEnv() {
     recaptchaMinScore,
     authSecret,
     sqliteDbPath,
+    hasAuthSecret: authSecret.length > 0,
     hasGemini: geminiApiKey.length > 0,
     hasGoogleAuth: googleClientId.length > 0 && googleClientSecret.length > 0,
     hasRecaptcha: recaptchaSiteKey.length > 0 && recaptchaSecretKey.length > 0,
   };
+}
+
+export function requireAuthSecret(): string {
+  const secret = readValidatedAuthSecret();
+  if (!secret) {
+    throw new Error(
+      "AUTH_SECRET is required and must be a non-empty, non-placeholder value. Generate a unique secret with `npx auth secret` (or `openssl rand -base64 32`) and set it for this environment."
+    );
+  }
+  return secret;
 }
 
 export function getCapabilities(): SystemCapabilities {

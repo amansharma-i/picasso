@@ -2,7 +2,7 @@ import NextAuth, { CredentialsSignin } from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import { consumeGoogleCaptchaApproval } from "@/lib/db/sqlite";
-import { getEnv } from "@/lib/env";
+import { getEnv, requireAuthSecret } from "@/lib/env";
 import {
   findAuthUserByEmail,
   touchUserLogin,
@@ -89,10 +89,10 @@ const providers = [
   }),
 ];
 
-export const { handlers, auth } = NextAuth((request) => ({
+const nextAuth = NextAuth((request) => ({
   basePath: "/api/auth",
   providers,
-  secret: env.authSecret,
+  secret: env.authSecret || undefined,
   session: {
     strategy: "jwt",
   },
@@ -142,3 +142,16 @@ export const { handlers, auth } = NextAuth((request) => ({
   },
   trustHost: true,
 }));
+
+export const handlers = {
+  GET: (...args: Parameters<typeof nextAuth.handlers.GET>) => {
+    requireAuthSecret();
+    return nextAuth.handlers.GET(...args);
+  },
+  POST: (...args: Parameters<typeof nextAuth.handlers.POST>) => {
+    requireAuthSecret();
+    return nextAuth.handlers.POST(...args);
+  },
+};
+
+export const auth = nextAuth.auth;

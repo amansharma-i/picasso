@@ -30,7 +30,7 @@ export async function getStoryById(
 
   const local = sqliteGetStoryById(id);
   if (!local) return null;
-  if (local.isPublic || local.userId === requesterUserId) {
+  if (local.isPublic || (requesterUserId && local.userId === requesterUserId)) {
     return local;
   }
   return null;
