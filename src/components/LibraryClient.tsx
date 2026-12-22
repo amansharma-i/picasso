@@ -47,7 +47,7 @@ export function LibraryClient({ sampleStories }: { sampleStories: StoryDocument[
 
       const res = await fetch(`/api/stories?${params.toString()}`);
       if (res.status === 401) {
-        setAuthError("Sign in with Google to view your personal story library.");
+        setAuthError("Sign in to view your personal story library.");
         setStories([]);
         return;
       }
@@ -212,7 +212,7 @@ export function LibraryClient({ sampleStories }: { sampleStories: StoryDocument[
             href="/auth/signin"
             className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-stone-900"
           >
-            Sign in with Google
+            Sign in
           </Link>
         </SpotlightCard>
       ) : loading ? (

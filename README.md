@@ -41,7 +41,13 @@ A production-ready, responsive Next.js TypeScript web application that combines 
    GEMINI_MODEL="gemini-3.5-flash-lite"
    ```
 
-   > **First-run friendly:** SQLite initializes automatically on first run with zero external database setup. Before adding API keys, Picasso transparently labels `Preview AI` when `GEMINI_API_KEY` is unset and `Studio Preview` when Google OAuth is unset.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d9bfe8bdb29419848db87098784bd5e9c73d1defc22e4a11e25fe2acadf4261c -->
+
+   > **First-run friendly:** SQLite initializes automatically, and the showcase and public stories are available without signing in. Saving stories or drafts and viewing personal activity requires a signed-in account and a unique `AUTH_SECRET`. Configure either Google OAuth or reCAPTCHA for email/password accounts. The Preview AI engine is available when `GEMINI_API_KEY` is unset.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 3. **Run the development server:**
    ```bash

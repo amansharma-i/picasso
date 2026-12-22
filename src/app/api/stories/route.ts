@@ -10,7 +10,7 @@ import type { StoryChapter, StoryDocument } from "@/lib/types";
 export async function GET(req: NextRequest) {
   const actor = await resolveActor();
   if (!actor) {
-    return NextResponse.json({ error: "Please sign in with Google to view your library." }, { status: 401 });
+    return NextResponse.json({ error: "Please sign in to view your library." }, { status: 401 });
   }
 
   try {
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       stories,
       storageMode: "sqlite",
-      isLocalPreview: actor.isLocalPreview,
+      isLocalPreview: false,
     });
   } catch (err) {
     console.error("[API GET /api/stories]", err);
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const actor = await resolveActor();
   if (!actor) {
-    return NextResponse.json({ error: "Please sign in with Google to create stories." }, { status: 401 });
+    return NextResponse.json({ error: "Please sign in to create stories." }, { status: 401 });
   }
 
   const rl = checkRateLimit(`gen:${actor.userId}`, 15, 60);
